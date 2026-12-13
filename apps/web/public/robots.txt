@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /g/
+Disallow: /join/
+Disallow: /reset/
+Disallow: /api/
+
+Sitemap: https://colegasco.com/sitemap.xml
