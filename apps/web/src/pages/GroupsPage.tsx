@@ -11,6 +11,7 @@ import { AddButton } from "../components/Dock";
 import { HelpIcon } from "../components/icons";
 import Modal from "../components/Modal";
 import Tutorial, { markTutorialSeen, tutorialSeen } from "../components/Tutorial";
+import InstallGuide, { isStandalone } from "../components/InstallGuide";
 import UserMenu from "../components/UserMenu";
 import { db } from "../db";
 import { refreshGroups } from "../groups";
@@ -33,6 +34,7 @@ export default function GroupsPage() {
   const nav = useNavigate();
   // la primera vez que esta cuenta entra en este dispositivo se muestra el tutorial
   const [tutorialOpen, setTutorialOpen] = useState(() => !!session && !tutorialSeen(session.user.id));
+  const [installOpen, setInstallOpen] = useState(false);
   function closeTutorial() { if (session) markTutorialSeen(session.user.id); setTutorialOpen(false); }
 
   useEffect(() => { refreshGroups().catch(() => {}); }, []); // sin red: se usa lo local
@@ -93,7 +95,8 @@ export default function GroupsPage() {
         </ul>
       </main>
 
-      <Tutorial open={tutorialOpen} onClose={closeTutorial} />
+      <Tutorial open={tutorialOpen} onClose={closeTutorial} onFinish={() => { if (!isStandalone()) setInstallOpen(true); }} />
+      <InstallGuide open={installOpen} onClose={() => setInstallOpen(false)} />
 
       <AddButton solo left label="Ver tutorial" icon={<HelpIcon />} onClick={() => setTutorialOpen(true)} />
       <AddButton solo label="Crear o unirse a un grupo" onClick={() => setModalOpen(true)} />

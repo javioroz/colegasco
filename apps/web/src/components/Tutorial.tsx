@@ -36,7 +36,7 @@ export const tutorialSeen = (userId: string) => { try { return localStorage.getI
 export const markTutorialSeen = (userId: string) => { try { localStorage.setItem(key(userId), "1"); } catch { /* sin almacenamiento */ } };
 
 /** Tutorial de bienvenida por pasos, con capturas de cada pantalla. */
-export default function Tutorial({ open, onClose }: { open: boolean; onClose: () => void }) {
+export default function Tutorial({ open, onClose, onFinish }: { open: boolean; onClose: () => void; /** Se llama (tras onClose) solo al terminar con «¡Empezar!». */ onFinish?: () => void }) {
   const [i, setI] = useState(0);
   useEffect(() => { if (open) setI(0); }, [open]);
   const s = STEPS[i]!;
@@ -71,7 +71,7 @@ export default function Tutorial({ open, onClose }: { open: boolean; onClose: ()
         <div className="tut-nav">
           {i > 0 ? <button type="button" className="link" onClick={() => setI(i - 1)}>Atrás</button>
             : <button type="button" className="link" onClick={onClose}>Saltar</button>}
-          <button type="button" className="tut-next" onClick={() => (last ? onClose() : setI(i + 1))}>
+          <button type="button" className="tut-next" onClick={() => { if (!last) return setI(i + 1); onClose(); onFinish?.(); }}>
             {last ? "¡Empezar!" : "Siguiente"}
           </button>
         </div>

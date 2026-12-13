@@ -564,3 +564,55 @@ button.danger { background: transparent; color: #dc2626; border: 1px solid curre
 .tut-nav { display: flex; justify-content: space-between; align-items: center; width: 100%; }
 .tut-next { background: var(--c); color: var(--on); font-weight: 700; padding: .7rem 1.4rem; border-radius: 999px; }
 @media (prefers-reduced-motion: reduce) { .tut-shot, .tut-big-logo { animation: none; } }
+
+/* Guía de instalación (PWA) */
+.os-pick { display: flex; flex-direction: column; gap: .6rem; width: 100%; }
+.os-pick button { display: flex; flex-direction: column; align-items: center; gap: .1rem; padding: .9rem; font-size: 1.1rem; font-weight: 700; border-radius: 14px; }
+.os-pick small { font-weight: 400; opacity: .85; font-size: .8rem; }
+.tut-kicker { margin: 0; font-size: .75rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.tut-stage.install { height: 380px; }
+.mk-phone { position: relative; height: 94%; aspect-ratio: 9 / 18; border-radius: 22px; border: 5px solid #1f2937; overflow: hidden; background: #fff; color: #111;
+  font-size: 9px; line-height: 1.25; text-align: left; box-shadow: 0 10px 28px rgb(0 0 0 / .35); animation: tut-in .35s ease-out; }
+.mk-page { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top; }
+.mk-top { position: absolute; top: 0; left: 0; right: 0; height: 12%; display: flex; align-items: center; gap: 4px; padding: 0 6px; background: #f1f3f4; z-index: 1; }
+.mk-top.ios { height: 9%; background: #f9f9f9; }
+.mk-url { flex: 1; padding: 4px 8px; border-radius: 999px; background: #fff; box-shadow: inset 0 0 0 1px #dadce0; }
+.mk-dots { position: relative; width: 16px; text-align: center; font-weight: 700; font-size: 13px; }
+.mk-ring { position: absolute; border: 2.5px solid #ff3b30; border-radius: 8px; animation: mk-pulse 1.2s ease-in-out infinite; pointer-events: none; }
+@keyframes mk-pulse { 50% { transform: scale(1.12); opacity: .55; } }
+.mk-menu { position: absolute; z-index: 3; top: 9%; right: 5px; margin: 0; padding: 4px 0; list-style: none; width: 78%; background: #fff; border-radius: 8px; box-shadow: 0 4px 14px rgb(0 0 0 / .35); }
+.mk-menu li { padding: 6px 9px; }
+.hl { background: #d6e4ff; color: #0136a3; font-weight: 700; outline: 2px solid #ff3b30; outline-offset: -2px; border-radius: 4px; animation: mk-pulse 1.2s ease-in-out infinite; }
+.mk-shade { position: absolute; inset: 0; z-index: 2; background: rgb(0 0 0 / .45); }
+.mk-shade.solid { background: #f2f2f7; }
+.mk-dialog { position: absolute; z-index: 3; left: 8%; right: 8%; top: 32%; padding: 10px; border-radius: 12px; background: #fff; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 6px 20px rgb(0 0 0 / .4); }
+.mk-app { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 10px; }
+.mk-app img { width: 26px; height: 26px; border-radius: 7px; }
+.mk-app small { display: block; font-weight: 400; color: #6b7280; font-size: 8px; }
+.mk-app.big img { width: 40px; height: 40px; border-radius: 10px; }
+.mk-btns { display: flex; justify-content: flex-end; gap: 6px; }
+.mk-btns span { padding: 4px 9px; border-radius: 999px; color: #0b57d0; }
+.mk-btns .hl { background: #0b57d0; color: #fff; outline-offset: 2px; }
+.mk-bottom { position: absolute; z-index: 1; left: 0; right: 0; bottom: 0; height: 11%; display: flex; align-items: center; justify-content: space-around; background: #f9f9f9cc; font-size: 13px; color: #0a84ff; }
+.mk-share { position: relative; width: 16px; display: grid; place-items: center; }
+.mk-sheet { position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; padding: 6px 8px 10px; border-radius: 14px 14px 0 0; background: #f2f2f7; display: flex; flex-direction: column; gap: 6px; }
+.mk-sheet.full { top: 8%; border-radius: 12px 12px 0 0; padding: 8px; }
+.mk-grab { width: 26px; height: 3px; border-radius: 2px; background: #c7c7cc; align-self: center; }
+.mk-sheet ul { margin: 0; padding: 0; list-style: none; background: #fff; border-radius: 8px; overflow: hidden; }
+.mk-sheet li { display: flex; justify-content: space-between; padding: 6px 8px; border-bottom: 1px solid #eee; }
+.mk-sheet li i { font-style: normal; }
+.mk-sheet li.hl { border-radius: 0; }
+.mk-sheet-head { display: flex; justify-content: space-between; align-items: center; color: #0a84ff; }
+.mk-sheet-head b { color: #111; }
+.mk-sheet-head .hl { padding: 2px 6px; border-radius: 999px; }
+.mk-sheet.full .mk-app { background: #fff; border-radius: 8px; padding: 6px; }
+.mk-field { flex: 1; padding: 5px 6px; border-bottom: 1px solid #ddd; }
+.mk-sheet.full p { margin: 0; color: #6b7280; font-size: 8px; }
+.mk-home { position: absolute; inset: 0; display: flex; align-items: flex-start; padding: 22px 10px 10px; background: linear-gradient(160deg, #6ea8fe, #7a5af8 55%, #f093fb); }
+.mk-home.dark { background: linear-gradient(160deg, #1e3a8a, #6d28d9 60%, #be185d); }
+.mk-icons { width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px 8px; }
+.mk-ghost { aspect-ratio: 1; border-radius: 22%; background: rgb(255 255 255 / .35); }
+.mk-appicon { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; color: #fff; }
+.mk-appicon img { width: 100%; aspect-ratio: 1; border-radius: 22%; box-shadow: 0 2px 6px rgb(0 0 0 / .35); }
+.mk-appicon small { font-size: 7px; }
+@media (prefers-reduced-motion: reduce) { .mk-ring, .hl { animation: none; } }
