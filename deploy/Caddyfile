@@ -9,3 +9,8 @@
 		file_server
 	}
 }
+
+# Dominio antiguo (CoPeroCo): redirige al nuevo conservando la ruta. Requiere que coperoco.com siga apuntando al VPS.
+coperoco.com, www.coperoco.com {
+	redir https://{$DOMAIN}{uri} permanent
+}
