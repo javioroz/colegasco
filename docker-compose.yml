@@ -1,0 +1,13 @@
+# Desarrollo: solo la base de datos. API y web se lanzan con `npm run dev`.
+name: colegasco
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: colegasco
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-cambia-esto}
+      POSTGRES_DB: colegasco
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+volumes:
+  pgdata:

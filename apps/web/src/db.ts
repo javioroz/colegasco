@@ -1,0 +1,87 @@
+import Dexie, { type Table } from "dexie";
+import type { Expense, Favor, Group, Item, Note, TripDoc, TripDocKind, TripDocOf } from "@colegasco/shared";
+
+/** Item local: dirty=1 => hay cambios pendientes de enviar al servidor. */
+export interface LocalItem extends Item {
+  groupId: string;
+  dirty: 0 | 1; // 0/1 (IndexedDB no indexa booleanos)
+}
+/** Nota local (NotasCo), con la misma semántica de `dirty`. */
+export interface LocalNote extends Note {
+  groupId: string;
+  dirty: 0 | 1;
+}
+/** Gasto local (GastosCo), con la misma semántica de `dirty`. */
+export interface LocalExpense extends Expense {
+  groupId: string;
+  dirty: 0 | 1;
+}
+/** Favor local (FavoresCo), con la misma semántica de `dirty`. */
+export interface LocalFavor extends Favor {
+  groupId: string;
+  dirty: 0 | 1;
+}
+/** Documento de ViajesCo (viaje, tarea, idea, actividad, reserva), con la misma semántica de `dirty`. */
+export type LocalTripDoc = TripDoc & { groupId: string; dirty: 0 | 1 };
+export type LDoc<K extends TripDocKind> = TripDocOf<K> & { groupId: string; dirty: 0 | 1 };
+/** Miembro cacheado para poder mostrar nombres sin conexión. `active=0` => ya no pertenece al grupo. */
+export interface LocalMember {
+  groupId: string;
+  id: string;
+  name: string;
+  userId: string | null; // cuenta que lo ha reclamado
+  role: "owner" | "member";
+  active: 0 | 1;
+}
+export interface Meta {
+  key: string; // p.ej. "cursor:<groupId>"
+  value: number;
+}
+
+class ColegasCoDB extends Dexie {
+  groups!: Table<Group, string>;
+  items!: Table<LocalItem, string>;
+  expenses!: Table<LocalExpense, string>;
+  favors!: Table<LocalFavor, string>;
+  notes!: Table<LocalNote, string>;
+  tripDocs!: Table<LocalTripDoc, string>;
+  members!: Table<LocalMember, [string, string]>;
+  meta!: Table<Meta, string>;
+  constructor() {
+    super("colegasco");
+    const stores = { groups: "id, app", items: "id, groupId, [groupId+dirty]", meta: "key" };
+    this.version(1).stores(stores);
+    // v2: orden manual. Los items existentes toman su fecha como posición.
+    this.version(2).stores(stores).upgrade((tx) =>
+      tx.table("items").toCollection().modify((i) => { i.position ??= i.updatedAt; }));
+    // v3: GastosCo
+    this.version(3).stores({
+      expenses: "id, groupId, [groupId+dirty]",
+      members: "[groupId+id], groupId",
+    });
+    // v4: FavoresCo
+    this.version(4).stores({ favors: "id, groupId, [groupId+dirty]" });
+    // v5: los grupos ya no tienen app. Los datos locales de la versión anterior son incompatibles: se descartan.
+    this.version(5).stores({ groups: "id" }).upgrade(async (tx) => {
+      await Promise.all(["groups", "items", "expenses", "favors", "members", "meta"].map((t) => tx.table(t).clear()));
+    });
+    // v6: los miembros pasan a tener nombre propio y cuenta opcional; se vuelven a descargar.
+    this.version(6).stores({}).upgrade((tx) => tx.table("members").clear());
+    // v7: ViajesCo
+    this.version(7).stores({ tripDocs: "id, groupId, kind, tripId, [groupId+dirty]" });
+    // v8: notas de NotasCo
+    this.version(8).stores({ notes: "id, groupId, [groupId+dirty]" });
+    // v9: un favor lo hacen varias personas (madeBy pasa a lista) y ya no guarda a quién afecta
+    this.version(9).stores({}).upgrade((tx) =>
+      tx.table("favors").toCollection().modify((f) => {
+        if (typeof f.madeBy === "string") f.madeBy = [f.madeBy];
+        delete f.affected;
+      }));
+  }
+}
+
+export const db = new ColegasCoDB();
+
+export async function clearLocalData() {
+  await Promise.all([db.groups.clear(), db.items.clear(), db.expenses.clear(), db.favors.clear(), db.notes.clear(), db.tripDocs.clear(), db.members.clear(), db.meta.clear()]);
+}
