@@ -3,7 +3,7 @@ import { matchPath, useLocation, useNavigate } from "react-router-dom";
 import { api } from "../api";
 import { logos } from "../assets/logos";
 import { useAuth } from "../auth";
-import { db } from "../db";
+import Landing from "../components/Landing";
 
 export default function LoginPage() {
   const { signIn } = useAuth();
@@ -35,7 +35,14 @@ export default function LoginPage() {
     }
   }
 
+  function goRegister() {
+    setMode("register");
+    setError("");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
   return (
+    <>
     <form onSubmit={submit} className="card">
       <img className="login-logo" src={logos.colegasco} alt="" />
       <h1 className="login-title">ColegasCo</h1>
@@ -55,5 +62,7 @@ export default function LoginPage() {
         {mode === "login" ? "Tengo una invitación" : "Ya tengo cuenta"}
       </button>
     </form>
+    <Landing onJoin={goRegister} />
+    </>
   );
 }

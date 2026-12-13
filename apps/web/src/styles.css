@@ -506,3 +506,44 @@ button.danger { background: transparent; color: #dc2626; border: 1px solid curre
 .dropdown summary::-webkit-details-marker { display: none; }
 .dropdown summary::after { content: "▾"; float: right; }
 .dropdown[open] summary { border-bottom: 1px solid rgba(128,128,128,.25); }
+
+/* Landing (página de inicio de sesión) */
+.landing { display: flex; flex-direction: column; gap: 2.5rem; margin: 2.5rem 0 1.5rem; }
+.landing h2, .landing h3, .landing h4, .landing p { margin: 0; }
+.lp-hero { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 1rem; padding: 2rem 1rem 1.5rem; border-radius: 24px; position: relative; overflow: hidden;
+  background: radial-gradient(circle at 15% 0%, #2ecc7133, transparent 50%), radial-gradient(circle at 85% 10%, #ff6b6b33, transparent 50%), radial-gradient(circle at 50% 100%, #00cec933, transparent 55%), var(--panel);
+  border: 1px solid var(--line); }
+.lp-pill { padding: .3rem .8rem; border-radius: 999px; font-size: .8rem; font-weight: 600; background: color-mix(in srgb, var(--fg) 8%, transparent); }
+.lp-hero h2 { font-size: clamp(1.8rem, 8vw, 2.4rem); line-height: 1.1; letter-spacing: -.02em; margin: 0; }
+.lp-hero h2 span { background: linear-gradient(90deg, #2ecc71, #00cec9 40%, #f5b041 70%, #ff6b6b); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.lp-hero p { color: var(--muted); max-width: 42ch; }
+.lp-hero-logos { display: flex; gap: .7rem; margin-top: .5rem; }
+.lp-hero-logos img { width: 56px; height: auto; border-radius: 14px; box-shadow: 0 6px 16px rgb(0 0 0 / .25); animation: lp-float 3s ease-in-out infinite; }
+@keyframes lp-float { 50% { transform: translateY(-8px); } }
+.lp-h { font-size: 1.35rem; text-align: center; letter-spacing: -.01em; margin-bottom: 1rem !important; }
+.lp-apps { display: grid; gap: .8rem; }
+.lp-app { display: flex; gap: .9rem; padding: 1rem; border-radius: 16px; background: var(--panel); border: 1px solid var(--line);
+  border-left: 5px solid var(--c); box-shadow: 0 1px 3px rgb(0 0 0 / .08); transition: transform .2s, box-shadow .2s; }
+.lp-app:hover { transform: translateY(-3px); box-shadow: 0 8px 20px color-mix(in srgb, var(--c) 30%, transparent); }
+.lp-app img { width: 56px; height: 56px; border-radius: 14px; flex: none; }
+.lp-app h4 { font-size: 1.05rem; }
+.lp-tag { color: var(--muted); font-size: .9rem; margin-bottom: .4rem !important; }
+.lp-app ul { margin: 0; padding: 0; list-style: none; font-size: .9rem; display: grid; gap: .15rem; }
+.lp-app li::before { content: "✓"; color: var(--c); font-weight: 700; margin-right: .45rem; }
+.lp-features { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; }
+.lp-feature { padding: 1rem; border-radius: 16px; background: var(--panel); border: 1px solid var(--line); display: flex; flex-direction: column; gap: .35rem; }
+.lp-feature h4 { font-size: .95rem; }
+.lp-feature p { color: var(--muted); font-size: .85rem; }
+.lp-ico { font-size: 1.6rem; line-height: 1; }
+.lp-steps { list-style: none; counter-reset: s; margin: 0; padding: 0; display: grid; gap: .8rem; }
+.lp-steps li { counter-increment: s; display: grid; grid-template-columns: 2.4rem 1fr; column-gap: .9rem; align-items: center; }
+.lp-steps li::before { content: counter(s); grid-row: span 2; width: 2.4rem; height: 2.4rem; border-radius: 50%; display: grid; place-items: center; font-weight: 700;
+  background: linear-gradient(135deg, #2ecc71, #00cec9); color: #fff; }
+.lp-steps span { color: var(--muted); font-size: .9rem; }
+.lp-cta { text-align: center; display: flex; flex-direction: column; align-items: center; gap: .6rem; padding: 2rem 1rem; border-radius: 24px; color: #fff;
+  background: linear-gradient(135deg, #0136a3, #00cec9); }
+.lp-cta img { width: 64px; border-radius: 16px; box-shadow: 0 4px 14px rgb(0 0 0 / .3); }
+.lp-cta p { opacity: .9; }
+.lp-cta button { background: #fff; color: #0136a3; font-weight: 700; padding: .8rem 1.4rem; border-radius: 999px; margin-top: .4rem; }
+@media (max-width: 420px) { .lp-features { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .lp-hero-logos img { animation: none; } .lp-app { transition: none; } }
