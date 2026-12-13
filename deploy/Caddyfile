@@ -3,6 +3,9 @@
 	handle /api/* {
 		reverse_proxy api:3000
 	}
+	# Rutas privadas: que los buscadores no las indexen
+	@privadas path /g/* /join/* /reset/*
+	header @privadas X-Robots-Tag "noindex, nofollow"
 	handle {
 		root * /srv
 		try_files {path} /index.html
