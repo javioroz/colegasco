@@ -5,6 +5,7 @@ import gastos from "../assets/tutorial/gastos.jpg";
 import grupos from "../assets/tutorial/grupos.jpg";
 import notas from "../assets/tutorial/notas.jpg";
 import panel from "../assets/tutorial/panel.jpg";
+import viaje from "../assets/tutorial/viaje.jpg";
 import viajes from "../assets/tutorial/viajes.jpg";
 import { onAccent } from "../color";
 import Modal from "./Modal";
@@ -24,6 +25,8 @@ const STEPS: Step[] = [
     text: "Registra los favores con una puntuación de −10 a +10. El ranking premia a los más colegas y puedes sortear quién hace la próxima tarea." },
   { title: "ViajesCo", color: "#00CEC9", img: viajes, logo: logos.viajeco,
     text: "Planifica escapadas en grupo: itinerario por días, reservas con sus códigos, tareas pendientes e ideas de sitios." },
+  { title: "El resumen del viaje", color: "#00CEC9", img: viaje, logo: logos.viajeco,
+    text: "Cada viaje tiene su portada con foto y un mapa con todas las actividades del itinerario, numeradas por día. Debajo, las tareas y las ideas del grupo." },
   { title: "¡Trae a tus colegas!", color: "#0136a3", logo: logos.colegasco,
     text: "Invita a quien quieras desde el menú de usuario (arriba a la derecha) → «Invitar a ColegasCo», o comparte el enlace de un grupo desde sus ajustes. Todo funciona también sin conexión y se sincroniza solo." },
 ];

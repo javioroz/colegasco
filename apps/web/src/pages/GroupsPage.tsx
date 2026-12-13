@@ -8,6 +8,7 @@ import { useAuth } from "../auth";
 import EmojiPicker from "../components/EmojiPicker";
 import Header from "../components/Header";
 import { AddButton } from "../components/Dock";
+import { HelpIcon } from "../components/icons";
 import Modal from "../components/Modal";
 import Tutorial, { markTutorialSeen, tutorialSeen } from "../components/Tutorial";
 import UserMenu from "../components/UserMenu";
@@ -94,6 +95,7 @@ export default function GroupsPage() {
 
       <Tutorial open={tutorialOpen} onClose={closeTutorial} />
 
+      <AddButton solo left label="Ver tutorial" icon={<HelpIcon />} onClick={() => setTutorialOpen(true)} />
       <AddButton solo label="Crear o unirse a un grupo" onClick={() => setModalOpen(true)} />
 
       <Modal open={modalOpen} onClose={closeModal} title="Añadir grupo">
