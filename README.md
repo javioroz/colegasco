@@ -1,9 +1,19 @@
+<p align="center"><img src="docs/img/logo.png" alt="Logo de ColegasCo" width="120"></p>
+
 # ColegasCo
 
 Plataforma de pequeñas apps para compañeros de piso y amigos, con una misma cuenta, una misma
 interfaz y un único frontend (PWA). La primera pantalla es la lista de **grupos** (casa, amigos, viaje…);
 al entrar en un grupo aparecen las apps (cesta, gastos, favores, viajes), cada una con los datos de ese grupo.
 Los grupos se comparten por invitación.
+
+<p align="center">
+  <img src="docs/img/panel.jpg" alt="Panel de apps de un grupo" width="19%">
+  <img src="docs/img/notas.jpg" alt="NotasCo: lista de la compra" width="19%">
+  <img src="docs/img/gastos.jpg" alt="GastosCo: gastos compartidos" width="19%">
+  <img src="docs/img/favores.jpg" alt="FavoresCo: favores y puntuación" width="19%">
+  <img src="docs/img/viaje.jpg" alt="ViajesCo: resumen del viaje con mapa" width="19%">
+</p>
 
 | App | Estado |
 |---|---|
