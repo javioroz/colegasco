@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useAuth } from "../auth";
 import { UserIcon } from "./icons";
 import ChangePasswordModal from "./ChangePasswordModal";
+import Tutorial from "./Tutorial";
 import SignupInviteModal from "./SignupInviteModal";
 
 /** Icono de usuario con popover: nombre + cerrar sesión. */
@@ -10,6 +11,7 @@ export default function UserMenu() {
   const [open, setOpen] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
   const [passwordOpen, setPasswordOpen] = useState(false);
+  const [tutorialOpen, setTutorialOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -30,10 +32,12 @@ export default function UserMenu() {
         <div className="popover" role="menu">
           <p className="popover-name">{session?.user.username}</p>
           <button onClick={() => { setOpen(false); setInviteOpen(true); }}>Invitar a ColegasCo</button>
+          <button onClick={() => { setOpen(false); setTutorialOpen(true); }}>Ver tutorial</button>
           <button onClick={() => { setOpen(false); setPasswordOpen(true); }}>Cambiar contraseña</button>
           <button className="danger" onClick={signOut}>Cerrar sesión</button>
         </div>
       )}
+      <Tutorial open={tutorialOpen} onClose={() => setTutorialOpen(false)} />
       <SignupInviteModal open={inviteOpen} onClose={() => setInviteOpen(false)} />
       <ChangePasswordModal open={passwordOpen} onClose={() => setPasswordOpen(false)} />
     </div>

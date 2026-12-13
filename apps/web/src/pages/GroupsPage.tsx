@@ -9,6 +9,7 @@ import EmojiPicker from "../components/EmojiPicker";
 import Header from "../components/Header";
 import { AddButton } from "../components/Dock";
 import Modal from "../components/Modal";
+import Tutorial, { markTutorialSeen, tutorialSeen } from "../components/Tutorial";
 import UserMenu from "../components/UserMenu";
 import { db } from "../db";
 import { refreshGroups } from "../groups";
@@ -29,6 +30,9 @@ export default function GroupsPage() {
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
   const nav = useNavigate();
+  // la primera vez que esta cuenta entra en este dispositivo se muestra el tutorial
+  const [tutorialOpen, setTutorialOpen] = useState(() => !!session && !tutorialSeen(session.user.id));
+  function closeTutorial() { if (session) markTutorialSeen(session.user.id); setTutorialOpen(false); }
 
   useEffect(() => { refreshGroups().catch(() => {}); }, []); // sin red: se usa lo local
 
@@ -87,6 +91,8 @@ export default function GroupsPage() {
           {groups?.length === 0 && <li className="muted">Aún no tienes grupos. Pulsa + para crear uno o unirte a uno.</li>}
         </ul>
       </main>
+
+      <Tutorial open={tutorialOpen} onClose={closeTutorial} />
 
       <AddButton solo label="Crear o unirse a un grupo" onClick={() => setModalOpen(true)} />
 
