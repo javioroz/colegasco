@@ -49,7 +49,12 @@ function FavorForm({ target, groupId, me, members, nameOf, onClose, onSaved }: O
   const [error, setError] = useState("");
   const [llm, setLlm] = useState<LlmConfigStatus | "offline" | null>(null);
 
-  useEffect(() => { api.llmConfig(groupId).then(setLlm).catch(() => setLlm("offline")); }, [groupId]);
+  useEffect(() => {
+    api.llmConfig(groupId)
+      .then((s) => { setLlm(s); if (!editing && s.available && s.configured) setUseAI(true); }) // favor nuevo: IA activada por defecto si está configurada
+      .catch(() => setLlm("offline"));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [groupId]);
   const aiReady = llm !== null && llm !== "offline" && llm.configured;
   const aiHint = llm === null ? "Comprobando…" : llm === "offline" ? "Sin conexión: no se puede puntuar con IA ahora."
     : !llm.available ? "El servidor no tiene activada la puntuación con IA."
