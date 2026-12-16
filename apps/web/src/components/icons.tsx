@@ -44,3 +44,8 @@ export const HomeIcon = () => <Svg><path d="M3 11l9-8 9 8" /><path d="M5 10v10h1
 export const CalendarIcon = () => <Svg><rect x="3" y="4" width="18" height="18" rx="2" /><line x1="16" y1="2" x2="16" y2="6" /><line x1="8" y1="2" x2="8" y2="6" /><line x1="3" y1="10" x2="21" y2="10" /></Svg>;
 export const TicketIcon = () => <Svg><path d="M3 9a2 2 0 0 0 0 6v3h18v-3a2 2 0 0 1 0-6V6H3z" /><line x1="13" y1="6" x2="13" y2="18" strokeDasharray="2 2" /></Svg>;
 export const PaperclipIcon = () => <Svg><path d="M21 11l-9.2 9.2a5 5 0 0 1-7-7L14 4a3.5 3.5 0 0 1 5 5l-9.2 9.2a2 2 0 0 1-3-3L15 7" /></Svg>;
+export const InfoIcon = () => <Svg><circle cx="12" cy="12" r="10" /><path d="M12 16v-4M12 8h.01" /></Svg>;
+export const CoffeeIcon = () => <Svg><path d="M17 8h1a4 4 0 0 1 0 8h-1M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4z" /><path d="M6 1v3M10 1v3M14 1v3" /></Svg>;
+export const GithubIcon = () => <Svg><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.9a3.4 3.4 0 0 0-.9-2.6c3.1-.3 6.4-1.5 6.4-6.9a5.4 5.4 0 0 0-1.5-3.7 5 5 0 0 0-.1-3.7s-1.2-.3-3.9 1.5a13.4 13.4 0 0 0-7 0C6.3 1.8 5.1 2.1 5.1 2.1a5 5 0 0 0-.1 3.7A5.4 5.4 0 0 0 3.5 9.5c0 5.4 3.3 6.6 6.4 6.9a3.4 3.4 0 0 0-.9 2.6V22" /></Svg>;
+export const BitcoinIcon = () => <Svg><path d="M9 4v16M9 4h5a3 3 0 0 1 0 6H9m0 0h6a3 3 0 0 1 0 6H9M11 2v2M14 2v2M11 20v2M14 20v2" /></Svg>;
+export const PaypalIcon = () => <Svg><path d="M7 21l2-14h6a4 4 0 0 1 0 8h-4" /><path d="M5 21l2-14" /></Svg>;
