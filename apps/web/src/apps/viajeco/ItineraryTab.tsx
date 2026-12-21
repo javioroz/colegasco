@@ -106,12 +106,12 @@ export default function ItineraryTab({ groupId, trip, ideas, activities, onChang
           const list = forDay(date);
           return (
             <section key={date} className="day">
-              <div className="row between">
+              <div className="day-head">
                 <h3 className="day-title">
                   <span className="day-chip">{outside ? "Fuera de fechas" : `Día ${n + 1}`}</span> {fmtDay(date)}
                 </h3>
+                <DayTitle title={titles[date] ?? ""} onSave={(t) => saveTitle(date, t)} />
               </div>
-              <DayTitle title={titles[date] ?? ""} onSave={(t) => saveTitle(date, t)} />
               <DayList date={date} ids={list.map((a) => a.id)}>
                 {list.map((a) => <ActivityCard key={a.id} activity={a} onOpen={() => setTarget({ activity: a })} />)}
                 {list.length === 0 && <li className="muted day-empty"><small>Sin actividades · arrastra una aquí</small></li>}
