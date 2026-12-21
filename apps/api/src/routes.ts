@@ -21,6 +21,7 @@ import {
 } from "@colegasco/shared";
 import { bearer, createSession, destroySession, hashPassword, requireMember, requireUser, verifyPassword } from "./auth.js";
 import { newInviteCode } from "./codes.js";
+import { contadorcoRoutes } from "./contadorco.js";
 import { favorcoRoutes } from "./favorco.js";
 import { notascoRoutes } from "./notasco.js";
 import { viajecoRoutes } from "./viajeco.js";
@@ -119,6 +120,7 @@ export async function routes(app: FastifyInstance) {
     await priv.register(favorcoRoutes); // FavoresCo: favores + configuración de IA
     await priv.register(privatePasswordRoutes); // cambiar contraseña / restablecer la de un miembro
     await priv.register(viajecoRoutes); // ViajesCo: viajes + adjuntos
+    await priv.register(contadorcoRoutes); // ContadoresCo: contadores compartidos
 
     priv.get("/me", async (req) => req.user);
 

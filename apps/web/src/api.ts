@@ -1,5 +1,5 @@
 import type {
-  AppId, Attachment, ChangePasswordInput, PasswordResetLink, ResetPasswordInput, TripExport, TripPhoto, TripPlan, TripSyncRequest, TripSyncResponse, AuthResponse, CreateGroupInput, InvitePreview, JoinGroupInput, Credentials, EvaluateFavorInput, ExpenseSyncRequest, ExpenseSyncResponse, FavorEvaluation, FavorSyncRequest, FavorSyncResponse, Group, NoteSyncRequest, NoteSyncResponse, Invite, LlmConfigInput, LlmConfigStatus, Member, RegisterInput, SignupInvite, SyncRequest, SyncResponse,
+  AppId, Attachment, ChangePasswordInput, PasswordResetLink, ResetPasswordInput, TripExport, TripPhoto, TripPlan, TripSyncRequest, TripSyncResponse, AuthResponse, CounterSyncRequest, CounterSyncResponse, CreateGroupInput, InvitePreview, JoinGroupInput, Credentials, EvaluateFavorInput, ExpenseSyncRequest, ExpenseSyncResponse, FavorEvaluation, FavorSyncRequest, FavorSyncResponse, Group, NoteSyncRequest, NoteSyncResponse, Invite, LlmConfigInput, LlmConfigStatus, Member, RegisterInput, SignupInvite, SyncRequest, SyncResponse,
 } from "@colegasco/shared";
 
 const TOKEN_KEY = "colegasco:session";
@@ -82,6 +82,7 @@ export const api = {
   planTrip: (id: string, b: TripExport) => request<TripPlan>("POST", `/groups/${id}/trips/plan`, b),
   evaluateFavor: (id: string, b: EvaluateFavorInput) => request<FavorEvaluation>("POST", `/groups/${id}/favors/evaluate`, b),
   syncExpenses: (id: string, body: ExpenseSyncRequest) => request<ExpenseSyncResponse>("POST", `/groups/${id}/expenses/sync`, body),
+  syncCounters: (id: string, body: CounterSyncRequest) => request<CounterSyncResponse>("POST", `/groups/${id}/counters/sync`, body),
   syncTrips: (id: string, body: TripSyncRequest) => request<TripSyncResponse>("POST", `/groups/${id}/trips/sync`, body),
   tripPhotos: (id: string, q: string) => request<TripPhoto[]>("GET", `/groups/${id}/trip-photos?q=${encodeURIComponent(q)}`),
   trackTripPhoto: (id: string, downloadLocation: string) => request<{ ok: true }>("POST", `/groups/${id}/trip-photos/track`, { downloadLocation }),

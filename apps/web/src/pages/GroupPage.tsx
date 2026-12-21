@@ -39,7 +39,7 @@ export default function GroupPage() {
           <div className="welcome">
             <p>
               ¡Bienvenido al dashboard principal de tu grupo de {group.name}! Añade aplicaciones compartidas a tu grupo para gestionar
-              tu lista de la compra, tus gastos, tus favores, tus viajes y mucho más.
+              tu lista de la compra, tus gastos, tus favores, tus viajes, tus contadores y mucho más.
             </p>
             <p className="muted">Pulsa el lápiz de abajo a la derecha para elegir las aplicaciones.</p>
           </div>

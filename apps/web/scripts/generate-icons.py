@@ -6,7 +6,8 @@ Necesita Pillow (pip install pillow).
 
 Entrada (en la carpeta indicada):
   logo_colegasco.png, colegasco_cesta_logo.png, colegasco_gastos_logo.png,
-  colegasco_favores_logo.png, colegasco_viajes_logo.png
+  colegasco_favores_logo.png, colegasco_viajes_logo.png,
+  colegasco_contadores_logo.png (se obtiene de src/assets/logos/contadorco.svg, a 1024 px de ancho)
 
 Salida:
   src/assets/logos/<app>.png         logos que importa la web (192 px de ancho)
@@ -27,6 +28,7 @@ LOGOS = {
     "gastoco": "colegasco_gastos_logo.png",
     "favorco": "colegasco_favores_logo.png",
     "viajeco": "colegasco_viajes_logo.png",
+    "contadorco": "colegasco_contadores_logo.png",
 }
 BG = (228, 240, 253, 255)  # azul claro del fondo del logo
 LANCZOS = Image.Resampling.LANCZOS

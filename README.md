@@ -4,7 +4,7 @@
 
 Plataforma de pequeñas apps para compañeros de piso y amigos, con una misma cuenta, una misma
 interfaz y un único frontend (PWA). La primera pantalla es la lista de **grupos** (casa, amigos, viaje…);
-al entrar en un grupo aparecen las apps (cesta, gastos, favores, viajes), cada una con los datos de ese grupo.
+al entrar en un grupo aparecen las apps (cesta, gastos, favores, viajes, contadores), cada una con los datos de ese grupo.
 Los grupos se comparten por invitación.
 
 <p align="center">
@@ -13,6 +13,7 @@ Los grupos se comparten por invitación.
   <img src="docs/img/gastos.jpg" alt="GastosCo: gastos compartidos" width="19%">
   <img src="docs/img/favores.jpg" alt="FavoresCo: favores y puntuación" width="19%">
   <img src="docs/img/viaje.jpg" alt="ViajesCo: resumen del viaje con mapa" width="19%">
+  <img src="docs/img/contadores.jpg" alt="ContadoresCo: contadores compartidos" width="19%">
 </p>
 
 | App | Estado |
@@ -21,6 +22,7 @@ Los grupos se comparten por invitación.
 | 💸 **GastosCo** — gastos compartidos (estilo Splitwise/Tricount) | funcional |
 | 🤝 **FavoresCo** — favores entre amigos, con puntuación manual o por IA | funcional |
 | ✈️ **ViajesCo** — planes de viaje en grupo | funcional |
+| 🔢 **ContadoresCo** — contadores compartidos (rondas, vidas de un juego…) | funcional |
 
 ## Estructura (npm workspaces)
 
@@ -92,6 +94,16 @@ El **creador del grupo** la configura en *Ajustes → Puntuación con IA* (endpo
 - **Auto-completar itinerario con IA**: si el grupo tiene la IA configurada (la misma de FavoresCo), la pestaña Itinerario muestra un botón al final. El servidor envía al LLM el itinerario actual
   (mismo JSON que la exportación, sin coordenadas; el nombre, la descripción y los títulos de los días indican el destino de cada día) y añade las actividades e ideas nuevas que proponga, más un título corto para los días que no tengan. Las coordenadas que devuelve el modelo son aproximadas. Máx. 10 usos por hora y sesión.
 - Los **adjuntos** (PDF o imagen, máx. 5 MB, 5 por reserva) se suben al servidor (`trip_files`, en Postgres) y solo los ven los miembros del grupo. Subirlos requiere conexión.
+
+## ContadoresCo: cómo funciona
+
+- Cada tarjeta es un contador **simple** (un número común) o **por persona** (un número por miembro, con 👑 para quien va en cabeza), con valor inicial y botón de reiniciar.
+- El título, las personas y el valor inicial se sincronizan como el resto (LWW, borrado lógico), pero **el valor no**: cada pulsación viaja como un incremento
+  con id propio y el servidor los suma, así que si dos personas pulsan + a la vez cuentan las dos, también sin conexión. Los ids ya aplicados se guardan en `counter_ops`
+  para no contar dos veces un reintento.
+- Reiniciar pasa a la **partida** siguiente (`round`): las pulsaciones de la partida anterior que lleguen tarde se ignoran.
+- Con la app abierta se consultan los cambios de los demás cada 4 segundos.
+- La lógica está en `packages/shared/src/contadorco.ts` con tests.
 
 ## Cuentas: registro solo por invitación
 
