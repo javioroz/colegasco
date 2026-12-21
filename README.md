@@ -31,6 +31,10 @@ Los grupos se comparten por invitación.
 | `packages/shared` | Tipos y esquemas zod compartidos (`APP_IDS`, contrato de la API). |
 | `deploy/` | Dockerfiles, Caddyfile (HTTPS automático) y compose de producción. |
 
+## Versión
+
+La versión de la app (formato `AA.MM.NN`: año y mes del commit y un consecutivo de 01 a 99 que vuelve a 01 cada mes) está en `packages/shared/src/version.ts` y se muestra en el menú de usuario.
+
 ## Marca e iconos
 
 - Los logos están en `apps/web/src/assets/logos/` (el de la plataforma y uno por app) y cada app tiene su color en `apps/web/src/apps/registry.tsx`.

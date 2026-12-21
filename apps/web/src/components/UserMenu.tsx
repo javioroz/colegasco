@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { APP_VERSION } from "@colegasco/shared";
 import { useAuth } from "../auth";
 import { UserIcon, InfoIcon } from "./icons";
 import ChangePasswordModal from "./ChangePasswordModal";
@@ -35,6 +36,7 @@ export default function UserMenu() {
           <button onClick={() => { setOpen(false); setPasswordOpen(true); }}>Cambiar contraseña</button>
           <button className="danger" onClick={signOut}>Cerrar sesión</button>
           <button className="about-btn" onClick={() => { setOpen(false); setAboutOpen(true); }}><InfoIcon /> About ColegasCo</button>
+          <p className="popover-version muted">Versión {APP_VERSION}</p>
         </div>
       )}
       <SignupInviteModal open={inviteOpen} onClose={() => setInviteOpen(false)} />

@@ -270,3 +270,4 @@ export interface FavorEvaluation {
   nickname: string;
 }
 export * from "./viajeco.js";
+export * from "./version.js";
