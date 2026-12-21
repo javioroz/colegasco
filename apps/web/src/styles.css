@@ -440,6 +440,16 @@ iframe.att-view { height: 70vh; }
 /* ---------- ViajesCo: itinerario en línea de tiempo ---------- */
 .day { --day-color: var(--accent); margin-top: 1.1rem; }
 .day-title { margin: 0; font-size: .95rem; display: flex; align-items: center; gap: .5rem; }
+.day-head { display: flex; align-items: center; flex-wrap: wrap; column-gap: .75rem; row-gap: .2rem; }
+.day-head > .day-title { flex: none; }
+.day-name {
+  display: inline-flex; align-items: center; gap: .35rem; margin: 0; padding: .1rem 0; max-width: 100%; min-width: 0;
+  border: 0; background: none; color: inherit; font: inherit; font-weight: 600; text-align: left; cursor: pointer;
+}
+.day-name span { overflow-wrap: anywhere; }
+.day-name svg { width: 14px; height: 14px; flex: none; opacity: .5; }
+.day-name.add { font-weight: 400; font-size: .85rem; color: var(--muted); }
+.day-name-input { display: block; flex: 1 1 12rem; min-width: 0; margin: 0; font-weight: 600; }
 .day-chip { background: var(--day-color); color: var(--on-accent); padding: .15rem .6rem; border-radius: 999px; font-size: .8rem; font-weight: 700; }
 .day-list { margin-left: .55rem; padding-left: 1rem; border-left: 3px solid var(--day-color); }
 .day-list > li { position: relative; }
@@ -629,3 +639,6 @@ button.danger { background: transparent; color: #dc2626; border: 1px solid curre
 .about-box.disabled { opacity: .55; cursor: default; }
 .about-addr { margin: 0; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .75rem; }
 .about-action { font-size: .8rem; font-weight: 600; color: var(--accent-text); }
+
+.ai-plan { margin: 1.5rem 0 .5rem; text-align: center; }
+.ai-plan p { margin: .5rem 0 0; }

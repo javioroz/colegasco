@@ -51,7 +51,7 @@ export default function TripDetail({ groupId, trip, docs, ts }: { groupId: strin
         add={tab === "summary"
           ? { label: "Añadir tarea o idea", menu: [{ label: "Tarea", onClick: () => setAdding("task") }, { label: "Idea", onClick: () => setAdding("idea") }] }
           : tab === "itinerary"
-            ? { label: "Añadir actividad", menu: tripDates(trip.data.startDate, trip.data.endDate).map((day, n) => ({ label: `Día ${n + 1} · ${fmtDay(day)}`, onClick: () => setAdding({ day }) })) }
+            ? { label: "Añadir actividad", menu: tripDates(trip.data.startDate, trip.data.endDate).map((day, n) => ({ label: `Día ${n + 1} · ${fmtDay(day)}${trip.data.dayTitles?.[day] ? ` · ${trip.data.dayTitles[day]}` : ""}`, onClick: () => setAdding({ day }) })) }
             : { label: "Añadir reserva", menu: BOOKING_TYPES.map((type) => ({ label: TYPE_LABEL[type], onClick: () => setAdding({ type }) })) }}
       />
 

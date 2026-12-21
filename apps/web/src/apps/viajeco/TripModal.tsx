@@ -49,7 +49,7 @@ function TripForm({ target, groupId, exportable, onClose, onSaved, onDeleted }: 
     const data = { emoji, name, startDate, endDate, description, cover };
     if (editing) await patchDoc(editing.id, data);
     else {
-      const id = await addDoc(groupId, "trip", null, data);
+      const id = await addDoc(groupId, "trip", null, { ...data, dayTitles: {} });
       // sin portada elegida: se busca una automática con el nombre del viaje (si hay conexión y fotos configuradas)
       if (!cover) void autoCover(groupId, id, name).then((ok) => { if (ok) onSaved(); });
     }

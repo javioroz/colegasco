@@ -1,9 +1,11 @@
 import type { FastifyInstance } from "fastify";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
-import { FILE_MIMES, MAX_FILE_BYTES, tripSyncRequestSchema, type TripDoc, type TripPhoto, type TripSyncResponse } from "@colegasco/shared";
+import { FILE_MIMES, MAX_FILE_BYTES, tripExportSchema, tripSyncRequestSchema, type TripDoc, type TripPhoto, type TripSyncResponse } from "@colegasco/shared";
 import { bearer, requireMember } from "./auth.js";
 import { pool } from "./db.js";
+import { LlmError, planTrip } from "./llm.js";
+import { decryptSecret } from "./secrets.js";
 
 const UNSPLASH_KEY = process.env.UNSPLASH_ACCESS_KEY;
 const UTM = "utm_source=colegasco&utm_medium=referral";
@@ -54,6 +56,30 @@ export async function viajecoRoutes(app: FastifyInstance) {
       throw e;
     } finally {
       client.release();
+    }
+  });
+
+  // ---------- Auto-completar el itinerario con la IA del grupo ----------
+  // Devuelve solo lo que hay que añadir; el cliente lo crea con el mismo sync local-first que el resto.
+  // Límite por sesión: cada llamada gasta la cuota de la API del creador del grupo.
+  app.post("/groups/:id/trips/plan", {
+    config: { rateLimit: { max: 10, timeWindow: "1 hour", keyGenerator: (req: import("fastify").FastifyRequest) => bearer(req) ?? req.ip } },
+    bodyLimit: 1_000_000,
+  }, async (req, reply) => {
+    const { id } = idParam.parse(req.params);
+    const trip = tripExportSchema.parse(req.body);
+    if (!(await requireMember(req, reply, id))) return;
+
+    const cfgRow = (await pool.query("SELECT endpoint, model, api_key_enc FROM group_llm WHERE group_id = $1", [id])).rows[0];
+    if (!cfgRow) return reply.code(400).send({ error: "Este grupo no tiene la IA configurada" });
+    const apiKey = decryptSecret(cfgRow.api_key_enc);
+    if (!apiKey) return reply.code(400).send({ error: "No se pudo descifrar la clave de la IA. El creador debe volver a guardarla." });
+
+    try {
+      return await planTrip({ endpoint: cfgRow.endpoint, model: cfgRow.model, apiKey }, trip);
+    } catch (e) {
+      if (e instanceof LlmError) return reply.code(502).send({ error: e.message });
+      throw e;
     }
   });
 
