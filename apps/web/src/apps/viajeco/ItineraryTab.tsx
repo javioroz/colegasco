@@ -198,7 +198,7 @@ function DayTitle({ title, onSave }: { title: string; onSave: (title: string) =>
   );
 }
 
-/** "Auto-completar itinerario con IA": solo aparece si el grupo tiene la IA configurada. */
+/** "Auto-completar itinerario con IA": el botón solo aparece si el grupo tiene la IA configurada; si no, un aviso de cómo activarla. */
 function AiPlanButton({ groupId, trip, ideas, activities, onChange }: {
   groupId: string; trip: LDoc<"trip">; ideas: LDoc<"idea">[]; activities: LDoc<"activity">[]; onChange: () => void;
 }) {
@@ -209,7 +209,14 @@ function AiPlanButton({ groupId, trip, ideas, activities, onChange }: {
   useEffect(() => {
     api.llmConfig(groupId).then(setLlm).catch(() => setLlm(null)); // sin conexión: el botón no se muestra
   }, [groupId]);
-  if (!llm?.configured || !llm.available) return null;
+  if (!llm) return null; // cargando o sin conexión
+  if (!llm.configured || !llm.available) {
+    return (
+      <div className="ai-plan muted">
+        <small>Auto-completar el itinerario con IA. (desactivado)<br />Para activar esta función configura un LLM en los ajustes del grupo.</small>
+      </div>
+    );
+  }
 
   async function run() {
     setBusy(true); setMsg(null);

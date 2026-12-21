@@ -46,21 +46,25 @@ export default function FavorSettings({ groupId, open, isOwner }: { groupId: str
 
   return (
     <section>
-      <h3>Puntuación con IA</h3>
+      <h3>Funciones con IA</h3>
       {offline && <p className="muted">No se pudo cargar (¿sin conexión?).</p>}
       {!offline && !status && <p className="muted">Cargando…</p>}
 
       {status && !status.available && <p className="error">El servidor no tiene activada la puntuación con IA (falta SECRETS_KEY).</p>}
 
       {status && !isOwner && (
-        <p className="muted">{status.configured ? `Activada · modelo ${status.model}.` : "No configurada. Solo el creador del grupo puede configurarla."}</p>
+        <p className="muted">
+          {status.configured ? `Activada · modelo ${status.model}.` : "No configurada."}{" "}
+          El administrador del grupo (su creador) es quien tiene que configurar la IA.
+        </p>
       )}
 
       {status && isOwner && status.available && (
         <form onSubmit={save} className="stack">
           <p className="muted" style={{ margin: 0 }}><small>
-            API compatible con OpenAI. Tu clave se guarda <strong>cifrada en el servidor</strong> y no se envía a ningún otro dispositivo.
-            Al puntuar, el servidor manda a tu proveedor la descripción del favor y los nombres de usuario de las personas implicadas.
+            Tu clave API (compatible con OpenAI) se guarda <strong>cifrada en el servidor</strong> y no se envía a ningún otro dispositivo.<br />
+            En FavoresCo: pide a tu IA que puntúe un favor.<br />
+            En ViajesCo: pide a tu IA que auto-complete el itinerario y sugiera ideas para tu viaje.
           </small></p>
           <label className="field">
             <span>Proveedor</span>
