@@ -85,6 +85,8 @@ El **creador del grupo** la configura en *Ajustes → Puntuación con IA* (endpo
 - **Portada con foto**: al crear un viaje la app busca en Unsplash una foto con su nombre y la usa de portada (se puede cambiar en los ajustes del viaje).
   Necesita `UNSPLASH_ACCESS_KEY` en el `.env` (clave gratuita en https://unsplash.com/developers; la cuenta de demostración permite 50 búsquedas/hora, por eso el servidor guarda
   en caché cada búsqueda 6 h y limita 30/h por sesión). Sin clave todo funciona, solo que no hay fotos. Las fotos se enlazan desde `images.unsplash.com` con atribución al autor, como exigen sus condiciones.
+- **Auto-completar itinerario con IA**: si el grupo tiene la IA configurada (la misma de FavoresCo), la pestaña Itinerario muestra un botón al final. El servidor envía al LLM el itinerario actual
+  (mismo JSON que la exportación, sin coordenadas; el nombre, la descripción y los títulos de los días indican el destino de cada día) y añade las actividades e ideas nuevas que proponga, más un título corto para los días que no tengan. Las coordenadas que devuelve el modelo son aproximadas. Máx. 10 usos por hora y sesión.
 - Los **adjuntos** (PDF o imagen, máx. 5 MB, 5 por reserva) se suben al servidor (`trip_files`, en Postgres) y solo los ven los miembros del grupo. Subirlos requiere conexión.
 
 ## Cuentas: registro solo por invitación

@@ -1,5 +1,5 @@
 import type {
-  AppId, Attachment, ChangePasswordInput, PasswordResetLink, ResetPasswordInput, TripPhoto, TripSyncRequest, TripSyncResponse, AuthResponse, CreateGroupInput, InvitePreview, JoinGroupInput, Credentials, EvaluateFavorInput, ExpenseSyncRequest, ExpenseSyncResponse, FavorEvaluation, FavorSyncRequest, FavorSyncResponse, Group, NoteSyncRequest, NoteSyncResponse, Invite, LlmConfigInput, LlmConfigStatus, Member, RegisterInput, SignupInvite, SyncRequest, SyncResponse,
+  AppId, Attachment, ChangePasswordInput, PasswordResetLink, ResetPasswordInput, TripExport, TripPhoto, TripPlan, TripSyncRequest, TripSyncResponse, AuthResponse, CreateGroupInput, InvitePreview, JoinGroupInput, Credentials, EvaluateFavorInput, ExpenseSyncRequest, ExpenseSyncResponse, FavorEvaluation, FavorSyncRequest, FavorSyncResponse, Group, NoteSyncRequest, NoteSyncResponse, Invite, LlmConfigInput, LlmConfigStatus, Member, RegisterInput, SignupInvite, SyncRequest, SyncResponse,
 } from "@colegasco/shared";
 
 const TOKEN_KEY = "colegasco:session";
@@ -79,6 +79,7 @@ export const api = {
   llmConfig: (id: string) => request<LlmConfigStatus>("GET", `/groups/${id}/llm`),
   saveLlmConfig: (id: string, c: LlmConfigInput) => request<LlmConfigStatus>("PUT", `/groups/${id}/llm`, c),
   deleteLlmConfig: (id: string) => request<{ ok: true }>("DELETE", `/groups/${id}/llm`),
+  planTrip: (id: string, b: TripExport) => request<TripPlan>("POST", `/groups/${id}/trips/plan`, b),
   evaluateFavor: (id: string, b: EvaluateFavorInput) => request<FavorEvaluation>("POST", `/groups/${id}/favors/evaluate`, b),
   syncExpenses: (id: string, body: ExpenseSyncRequest) => request<ExpenseSyncResponse>("POST", `/groups/${id}/expenses/sync`, body),
   syncTrips: (id: string, body: TripSyncRequest) => request<TripSyncResponse>("POST", `/groups/${id}/trips/sync`, body),

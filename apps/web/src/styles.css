@@ -639,3 +639,6 @@ button.danger { background: transparent; color: #dc2626; border: 1px solid curre
 .about-box.disabled { opacity: .55; cursor: default; }
 .about-addr { margin: 0; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .75rem; }
 .about-action { font-size: .8rem; font-weight: 600; color: var(--accent-text); }
+
+.ai-plan { margin: 1.5rem 0 .5rem; text-align: center; }
+.ai-plan p { margin: .5rem 0 0; }

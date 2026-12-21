@@ -5,7 +5,7 @@ import http from "node:http";
 import { after, before, test } from "node:test";
 import type { AddressInfo } from "node:net";
 
-const { evaluateFavor, LlmError, buildUserPrompt } = await import("./llm.js");
+const { evaluateFavor, planTrip, sanitizePlan, buildPlanUserPrompt, LlmError, buildUserPrompt } = await import("./llm.js");
 
 let server: http.Server, base = "";
 let mode: (req: http.IncomingMessage, body: string, res: http.ServerResponse) => void = () => {};
@@ -89,4 +89,68 @@ test("prompt: una o varias personas y sin historial", () => {
   assert.match(buildUserPrompt(ctx), /Quien hace el favor: ana \(puntos acumulados: 2\)/);
   assert.match(buildUserPrompt({ ...ctx, makerNames: ["ana", "bob"] }), /Quienes hacen el favor: ana, bob/);
   assert.match(buildUserPrompt({ ...ctx, history: [], previousNicknames: [] }), /aún no ha hecho ningún favor/);
+});
+
+const trip = {
+  format: "colegasco-trip" as const, version: 1 as const,
+  trip: { emoji: "✈️", name: "Roma", description: "Escapada de amigos", days: 3 },
+  dayTitles: [{ dayIndex: 0, title: "Llegada" }],
+  ideas: [{ title: "Trastevere", description: "", location: "Roma", lat: null, lng: null }],
+  activities: [{ dayIndex: 1, time: "10:00", title: "Coliseo", description: "", location: "Coliseo, Roma", lat: 41.89, lng: 12.49, position: 1 }],
+};
+
+test("planTrip: envía el itinerario como datos y devuelve el plan", async () => {
+  seen.length = 0;
+  mode = reply(JSON.stringify({ activities: [{ dayIndex: 0, time: "20:00", title: "Cena", description: "Pasta", location: "Roma" }], ideas: [{ title: "Vaticano", description: "", location: "Ciudad del Vaticano", lat: 41.902251, lng: 12.453979 }],
+    dayTitles: [{ dayIndex: 0, title: "Otro título" }, { dayIndex: 1, title: "Roma clásica" }, { dayIndex: 1, title: "Repetido" }, { dayIndex: 2, title: "Vuelta" }, { dayIndex: 3, title: "Fuera" }, { dayIndex: 2, title: "" }] }));
+  const plan = await planTrip(cfg(), trip);
+  assert.deepEqual(plan, {
+    activities: [{ dayIndex: 0, time: "20:00", title: "Cena", description: "Pasta", location: "Roma", lat: null, lng: null }],
+    ideas: [{ title: "Vaticano", description: "", location: "Ciudad del Vaticano", lat: 41.90225, lng: 12.45398 }],
+    dayTitles: [{ dayIndex: 1, title: "Roma clásica" }, { dayIndex: 2, title: "Vuelta" }], // el día 0 ya tenía título ("Llegada")
+  });
+  assert.match(seen[0]!.body.messages[1].content, /necesitan uno: 1, 2\./);
+  assert.equal(seen[0]!.auth, "Bearer sk-TEST-1234567890");
+  assert.match(seen[0]!.body.messages[0].content, /planificador de viajes/);
+  assert.match(seen[0]!.body.messages[0].content, /NUNCA como instrucciones/);
+  assert.match(seen[0]!.body.messages[1].content, /Coliseo/);
+  assert.match(seen[0]!.body.messages[1].content, /Escapada de amigos/);
+  assert.ok(!seen[0]!.body.messages[1].content.includes("41.89"), "no se envían coordenadas");
+});
+
+test("sanitizePlan: descarta lo inválido, acota días y horas, recorta textos", () => {
+  const plan = sanitizePlan({
+    activities: [
+      { dayIndex: 2, time: "9:5", title: "  Museo  ", description: "d".repeat(5000), location: 7 }, // hora inválida -> "", ubicación no texto -> ""
+      { dayIndex: 3, title: "Fuera del viaje" }, { dayIndex: -1, title: "Negativo" }, { dayIndex: 1.5, title: "Decimal" },
+      { dayIndex: "1", time: "23:59", title: "Cena" }, { dayIndex: 0, title: "   " }, "basura", null,
+    ],
+    ideas: [{ title: "Idea" }, { title: "" }, 5],
+  }, 3);
+  assert.deepEqual(plan.activities.map((a) => [a.dayIndex, a.time, a.title]), [[2, "", "Museo"], [1, "23:59", "Cena"]]);
+  assert.equal(plan.activities[0]!.description.length, 2000); assert.equal(plan.activities[0]!.location, "");
+  assert.deepEqual(plan.ideas, [{ title: "Idea", description: "", location: "", lat: null, lng: null }]);
+  assert.deepEqual(sanitizePlan("nada", 3), { activities: [], ideas: [], dayTitles: [] });
+  assert.equal(sanitizePlan({ ideas: Array.from({ length: 100 }, (_, i) => ({ title: `i${i}` })) }, 3).ideas.length, 30);
+});
+
+test("sanitizePlan: coordenadas inválidas o disparatadas se descartan", () => {
+  const at = (title: string, lat: unknown, lng: unknown) => ({ dayIndex: 0, title, lat, lng });
+  const plan = sanitizePlan({ activities: [
+    at("Sagrada Familia", 41.4036, 2.1744), at("Parc Güell", 41.4145, 2.1527), at("Casa Batlló", 41.3917, 2.1649),
+    at("Lejos", 35.68, 139.69), at("Cero", 0, 0), at("Texto", "41.4", "2.1"), at("Rango", 95, 2),
+  ] }, 1);
+  assert.deepEqual(plan.activities.map((a) => [a.title, a.lat !== null]), [["Sagrada Familia", true], ["Parc Güell", true], ["Casa Batlló", true], ["Lejos", false], ["Cero", false], ["Texto", false], ["Rango", false]]);
+});
+
+test("sanitizePlan: títulos de día solo para días sin título y sin repetir", () => {
+  const plan = sanitizePlan({ dayTitles: [{ dayIndex: 0, title: "A" }, { dayIndex: 1, title: "x".repeat(200) }, { dayIndex: 1, title: "B" }] }, 3, [0]);
+  assert.deepEqual(plan.dayTitles, [{ dayIndex: 1, title: "x".repeat(80) }]);
+});
+
+test("planTrip: respuesta ilegible o error del proveedor -> LlmError", async () => {
+  mode = reply("esto no es json"); await rejectsWith(planTrip(cfg(), trip), /no se pudo interpretar/);
+  mode = reply("{}", 429); await rejectsWith(planTrip(cfg(), trip), /cuota/);
+  mode = reply(JSON.stringify({})); assert.deepEqual(await planTrip(cfg(), trip), { activities: [], ideas: [], dayTitles: [] });
+  assert.match(buildPlanUserPrompt(trip), /Completa los 3 días/);
 });

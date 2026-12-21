@@ -185,3 +185,20 @@ export const tripExportSchema = z.object({
   activities: z.array(activityDataSchema.omit({ day: true, ideaId: true }).extend({ dayIndex: z.number().int().min(0).max(MAX_TRIP_DAYS - 1) })).max(2000),
 });
 export type TripExport = z.infer<typeof tripExportSchema>;
+
+// ---------- Auto-completar el itinerario con IA ----------
+// El cliente envía el itinerario actual (mismo formato que la exportación) y recibe SOLO lo que hay que añadir.
+export const MAX_PLAN_ACTIVITIES = 400;
+export const MAX_PLAN_IDEAS = 30;
+export const planActivitySchema = activityDataSchema
+  .pick({ time: true, title: true, description: true, location: true, lat: true, lng: true })
+  .extend({ dayIndex: z.number().int().min(0).max(MAX_TRIP_DAYS - 1) });
+export const planIdeaSchema = ideaDataSchema.pick({ title: true, description: true, location: true, lat: true, lng: true });
+export const planDayTitleSchema = z.object({ dayIndex: z.number().int().min(0).max(MAX_TRIP_DAYS - 1), title: z.string().trim().min(1).max(MAX_DAY_TITLE) });
+export const tripPlanSchema = z.object({
+  activities: z.array(planActivitySchema).max(MAX_PLAN_ACTIVITIES),
+  ideas: z.array(planIdeaSchema).max(MAX_PLAN_IDEAS),
+  /** Títulos propuestos solo para los días que no tenían uno. */
+  dayTitles: z.array(planDayTitleSchema).max(MAX_TRIP_DAYS),
+});
+export type TripPlan = z.infer<typeof tripPlanSchema>;

@@ -3,15 +3,17 @@ import {
 } from "@dnd-kit/core";
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { MAX_DAY_TITLE, tripDates } from "@colegasco/shared";
+import { addDays, MAX_DAY_TITLE, tripDates, type LlmConfigStatus } from "@colegasco/shared";
 import { useEffect, useMemo, useState } from "react";
+import { api } from "../../api";
 import { GripIcon, PencilIcon } from "../../components/icons";
 import type { LDoc } from "../../db";
 import ActivityModal, { type ActivityTarget } from "./ActivityModal";
 import { fmtDay } from "./format";
 import { activityIcon } from "./icons";
 import { byPosition, positionBetween } from "./order";
-import { patchDoc } from "./sync";
+import { buildExport } from "./share";
+import { addDoc, patchDoc } from "./sync";
 
 interface Props {
   groupId: string;
@@ -121,6 +123,8 @@ export default function ItineraryTab({ groupId, trip, ideas, activities, onChang
         })}
       </DndContext>
 
+      <AiPlanButton groupId={groupId} trip={trip} ideas={ideas} activities={activities} onChange={onChange} />
+
       <ActivityModal target={target} groupId={groupId} trip={trip} ideas={ideas} activities={activities} onClose={() => { setTarget(null); onAddClose(); }} onChange={onChange} />
     </>
   );
@@ -191,5 +195,53 @@ function DayTitle({ title, onSave }: { title: string; onSave: (title: string) =>
     <button type="button" className="day-name add" onClick={start}>
       <PencilIcon /> Añadir título
     </button>
+  );
+}
+
+/** "Auto-completar itinerario con IA": solo aparece si el grupo tiene la IA configurada. */
+function AiPlanButton({ groupId, trip, ideas, activities, onChange }: {
+  groupId: string; trip: LDoc<"trip">; ideas: LDoc<"idea">[]; activities: LDoc<"activity">[]; onChange: () => void;
+}) {
+  const [llm, setLlm] = useState<LlmConfigStatus | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ error: boolean; text: string } | null>(null);
+
+  useEffect(() => {
+    api.llmConfig(groupId).then(setLlm).catch(() => setLlm(null)); // sin conexión: el botón no se muestra
+  }, [groupId]);
+  if (!llm?.configured || !llm.available) return null;
+
+  async function run() {
+    setBusy(true); setMsg(null);
+    try {
+      const plan = await api.planTrip(groupId, buildExport(trip, ideas, activities));
+      // Cada actividad nueva va al final de su día (después de las que ya había), en el orden que propone la IA
+      const last = new Map<string, number | undefined>();
+      for (const a of activities) last.set(a.data.day, Math.max(last.get(a.data.day) ?? -Infinity, a.data.position ?? 0));
+      for (const { dayIndex, ...a } of plan.activities) {
+        const day = addDays(trip.data.startDate, dayIndex);
+        const position = positionBetween(last.get(day));
+        last.set(day, position);
+        await addDoc(groupId, "activity", trip.id, { ...a, day, position, ideaId: null });
+      }
+      for (const i of plan.ideas) await addDoc(groupId, "idea", trip.id, i);
+      // Títulos solo para los días que no tenían (los que haya escrito alguien mientras tanto se respetan)
+      const newTitles = plan.dayTitles.map((d) => [addDays(trip.data.startDate, d.dayIndex), d.title] as const).filter(([day]) => !trip.data.dayTitles?.[day]);
+      if (newTitles.length) await patchDoc(trip.id, { dayTitles: { ...trip.data.dayTitles, ...Object.fromEntries(newTitles) } });
+      onChange();
+      setMsg({ error: false, text: plan.activities.length || plan.ideas.length || plan.dayTitles.length
+        ? `Añadidas ${plan.activities.length} actividades, ${plan.ideas.length} ideas y ${plan.dayTitles.length} títulos de día.` : "La IA no ha propuesto nada nuevo para este viaje." });
+    } catch (e) {
+      setMsg({ error: true, text: e instanceof Error && e.message !== "Failed to fetch" ? e.message : "Sin conexión: no se puede usar la IA ahora." });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="ai-plan">
+      <button type="button" onClick={() => void run()} disabled={busy}>{busy ? "🤖 Planificando… (puede tardar un minuto)" : "🤖 Auto-completar itinerario con IA"}</button>
+      {msg && <p className={msg.error ? "error" : "muted"} role={msg.error ? "alert" : "status"}><small>{msg.text}</small></p>}
+    </div>
   );
 }
