@@ -8,6 +8,10 @@ export function buildExport(trip: LDoc<"trip">, ideas: LDoc<"idea">[], activitie
     format: TRIP_EXPORT_FORMAT,
     version: 1,
     trip: { emoji: t.emoji, name: t.name, description: t.description, days: tripDays(t.startDate, t.endDate) },
+    dayTitles: Object.entries(t.dayTitles ?? {})
+      .map(([day, title]) => ({ dayIndex: tripDays(t.startDate, day) - 1, title }))
+      .filter(({ dayIndex }) => dayIndex >= 0 && dayIndex < tripDays(t.startDate, t.endDate))
+      .sort((x, y) => x.dayIndex - y.dayIndex),
     ideas: ideas.map((i) => ({ title: i.data.title, description: i.data.description, location: i.data.location, lat: i.data.lat ?? null, lng: i.data.lng ?? null })),
     activities: activities
       .map((a) => ({ a, dayIndex: tripDays(t.startDate, a.data.day) - 1 }))

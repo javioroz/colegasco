@@ -45,6 +45,7 @@ function ImportForm({ groupId, onImported }: { groupId: string; onImported: (tri
       const tripId = await addDoc(groupId, "trip", null, {
         emoji: data.trip.emoji, name: data.trip.name, description: data.trip.description,
         startDate: start, endDate: addDays(start, data.trip.days - 1), cover: null,
+        dayTitles: Object.fromEntries(data.dayTitles.filter((d) => d.dayIndex < data.trip.days).map((d) => [addDays(start, d.dayIndex), d.title])),
       });
       void autoCover(groupId, tripId, data.trip.name);
       for (const i of data.ideas) await addDoc(groupId, "idea", tripId, i);

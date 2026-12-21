@@ -12,6 +12,7 @@ export type BookingType = (typeof BOOKING_TYPES)[number];
 
 export const MAX_TRIP_DAYS = 120;
 export const MAX_ATTACHMENTS = 5;
+export const MAX_DAY_TITLE = 80;
 export const MAX_FILE_BYTES = 5 * 1024 * 1024;
 export const FILE_MIMES = ["application/pdf", "image/png", "image/jpeg", "image/webp", "image/gif"] as const;
 
@@ -57,9 +58,12 @@ export const tripDataSchema = z
     endDate: dateStr,
     description: z.string().trim().max(2000),
     cover: coverSchema.nullable().default(null),
+    /** Título opcional de cada día del itinerario ("Día de vuelo", "Día de playa"...), por fecha YYYY-MM-DD. */
+    dayTitles: z.record(dateStr, z.string().trim().min(1).max(MAX_DAY_TITLE)).default({}),
   })
   .refine((t) => t.endDate >= t.startDate, { message: "la fecha de fin no puede ser anterior a la de inicio" })
-  .refine((t) => tripDays(t.startDate, t.endDate) <= MAX_TRIP_DAYS, { message: `un viaje no puede durar más de ${MAX_TRIP_DAYS} días` });
+  .refine((t) => tripDays(t.startDate, t.endDate) <= MAX_TRIP_DAYS, { message: `un viaje no puede durar más de ${MAX_TRIP_DAYS} días` })
+  .refine((t) => Object.keys(t.dayTitles).length <= MAX_TRIP_DAYS * 2, { message: "demasiados títulos de día" });
 
 export const taskDataSchema = z.object({
   title: z.string().trim().min(1).max(200),
@@ -173,6 +177,11 @@ export const tripExportSchema = z.object({
     days: z.number().int().min(1).max(MAX_TRIP_DAYS),
   }),
   ideas: z.array(ideaDataSchema).max(500),
+  /** Títulos de los días (opcional: los archivos antiguos no lo traen). */
+  dayTitles: z
+    .array(z.object({ dayIndex: z.number().int().min(0).max(MAX_TRIP_DAYS - 1), title: z.string().trim().min(1).max(MAX_DAY_TITLE) }))
+    .max(MAX_TRIP_DAYS)
+    .default([]),
   activities: z.array(activityDataSchema.omit({ day: true, ideaId: true }).extend({ dayIndex: z.number().int().min(0).max(MAX_TRIP_DAYS - 1) })).max(2000),
 });
 export type TripExport = z.infer<typeof tripExportSchema>;

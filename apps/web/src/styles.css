@@ -440,6 +440,14 @@ iframe.att-view { height: 70vh; }
 /* ---------- ViajesCo: itinerario en línea de tiempo ---------- */
 .day { --day-color: var(--accent); margin-top: 1.1rem; }
 .day-title { margin: 0; font-size: .95rem; display: flex; align-items: center; gap: .5rem; }
+.day-name {
+  display: inline-flex; align-items: center; gap: .35rem; margin: .3rem 0 .15rem; padding: .1rem 0; max-width: 100%;
+  border: 0; background: none; color: inherit; font: inherit; font-weight: 600; text-align: left; cursor: pointer;
+}
+.day-name span { overflow-wrap: anywhere; }
+.day-name svg { width: 14px; height: 14px; flex: none; opacity: .5; }
+.day-name.add { font-weight: 400; font-size: .85rem; color: var(--muted); }
+.day-name-input { display: block; width: 100%; margin: .3rem 0 .15rem; font-weight: 600; }
 .day-chip { background: var(--day-color); color: var(--on-accent); padding: .15rem .6rem; border-radius: 999px; font-size: .8rem; font-weight: 700; }
 .day-list { margin-left: .55rem; padding-left: 1rem; border-left: 3px solid var(--day-color); }
 .day-list > li { position: relative; }
