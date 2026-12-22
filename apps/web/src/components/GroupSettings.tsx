@@ -8,6 +8,7 @@ import { db } from "../db";
 import { APPS, DEFAULT_GROUP_EMOJI, GROUP_EMOJIS } from "../apps/registry";
 import Drawer from "./Drawer";
 import EmojiPicker from "./EmojiPicker";
+import { sortByName } from "../members";
 
 export default function GroupSettings({ groupId, open, onClose }: { groupId: string; open: boolean; onClose: () => void }) {
   const nav = useNavigate();
@@ -135,7 +136,7 @@ export default function GroupSettings({ groupId, open, onClose }: { groupId: str
         {membersError && <p className="muted">No se pudo cargar (¿sin conexión?).</p>}
         {!members && !membersError && <p className="muted">Cargando…</p>}
         <ul className="list">
-          {members?.map((m) => (
+          {members && sortByName(members).map((m) => (
             <li key={m.id}>
               <span>{m.name} {m.role === "owner" && "👑"}{!m.userId && <small className="muted"> · sin cuenta</small>}</span>
               {isOwner && m.userId !== session?.user.id && (

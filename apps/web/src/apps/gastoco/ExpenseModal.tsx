@@ -3,6 +3,7 @@ import { splitCents, splitWeighted, type SplitMode } from "@colegasco/shared";
 import EmojiPicker from "../../components/EmojiPicker";
 import Modal from "../../components/Modal";
 import type { LocalExpense, LocalMember } from "../../db";
+import { compareNames } from "../../members";
 import { eur, parseAmountToCents, todayISO } from "./format";
 import { addExpense, updateExpense } from "./sync";
 
@@ -36,6 +37,7 @@ function ExpenseForm({ target, groupId, me, members, nameOf, onClose, onSaved }:
   const candidates = [...members.map((m) => m.id)];
   if (!candidates.includes(me)) candidates.push(me);
   if (editing) for (const id of [editing.paidBy, ...editing.sharedBy]) if (!candidates.includes(id)) candidates.push(id);
+  candidates.sort((a, b) => compareNames(nameOf(a), nameOf(b)));
   const active = new Set(members.map((m) => m.id)).add(me);
   const label = (id: string) => `${nameOf(id)}${id === me ? " (tú)" : ""}${active.has(id) ? "" : " (ex)"}`;
 

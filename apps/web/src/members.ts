@@ -28,10 +28,14 @@ export function useMe(groupId: string): string | undefined {
   );
 }
 
-/** Miembros activos del grupo + función para obtener el nombre (también de ex-miembros). */
+/** Orden alfabético por el nombre en el grupo (sin distinguir tildes ni mayúsculas: Álvaro va antes que Asensio). */
+export const compareNames = new Intl.Collator("es", { sensitivity: "base", numeric: true }).compare;
+export const sortByName = <T extends { name: string }>(list: T[]) => [...list].sort((a, b) => compareNames(a.name, b.name));
+
+/** Miembros activos del grupo (por orden alfabético) + función para obtener el nombre (también de ex-miembros). */
 export function useGroupMembers(groupId: string) {
   const rows = useLiveQuery(() => db.members.where("groupId").equals(groupId).toArray(), [groupId]);
-  const members = useMemo(() => (rows ?? []).filter((m) => m.active === 1), [rows]);
+  const members = useMemo(() => sortByName((rows ?? []).filter((m) => m.active === 1)), [rows]);
   const names = useMemo(() => new Map((rows ?? []).map((m) => [m.id, m.name])), [rows]);
   const nameOf = useCallback((id: string) => names.get(id) ?? "Ex-miembro", [names]);
   return { members, nameOf };

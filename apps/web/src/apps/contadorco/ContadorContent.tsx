@@ -10,7 +10,7 @@ import { AddButton, AppSwitcher } from "../../components/Dock";
 import { GripIcon, MinusIcon, PencilIcon, PlusIcon, ResetIcon } from "../../components/icons";
 import SyncButton, { type SyncStatus } from "../../components/SyncButton";
 import { db, type LocalCounter } from "../../db";
-import { refreshMembers, useGroupMembers, useMe } from "../../members";
+import { compareNames, refreshMembers, useGroupMembers, useMe } from "../../members";
 import type { GroupContentProps } from "../registry";
 import { positionBetween } from "../viajeco/order";
 import CounterModal from "./CounterModal";
@@ -32,8 +32,7 @@ export function ContadorBadge({ groupId }: { groupId: string }) {
 export default function ContadorContent({ group, onGone }: GroupContentProps) {
   const id = group.id;
   const me = useMe(id) ?? "";
-  const { members: unsorted, nameOf } = useGroupMembers(id);
-  const members = useMemo(() => [...unsorted].sort((a, b) => a.name.localeCompare(b.name, "es")), [unsorted]);
+  const { members, nameOf } = useGroupMembers(id);
 
   const counters = useLiveQuery(
     async () => {
@@ -136,7 +135,7 @@ export default function ContadorContent({ group, onGone }: GroupContentProps) {
                 </>}>
                 {c.kind === "single"
                   ? <Stepper big label={c.title} value={c.initial + (values[SINGLE] ?? 0)} onTap={(d) => void tap(c.id, SINGLE, d)} />
-                  : <MemberRows counter={c} values={values} ids={c.members.length ? c.members : members.map((m) => m.id)} me={me} nameOf={nameOf}
+                  : <MemberRows counter={c} values={values} ids={c.members.length ? [...c.members].sort((a, b) => compareNames(nameOf(a), nameOf(b))) : members.map((m) => m.id)} me={me} nameOf={nameOf}
                       onTap={(m, d) => void tap(c.id, m, d)} />}
               </CounterCard>
             ))}

@@ -1,6 +1,7 @@
 import { computeBalances, minimalTransfers, type Transfer } from "@colegasco/shared";
 import { useMemo, useState } from "react";
 import type { LocalExpense, LocalMember } from "../../db";
+import { compareNames } from "../../members";
 import { eur } from "./format";
 
 interface Props {
@@ -14,11 +15,12 @@ interface Props {
 export default function BalancesTab({ expenses, members, me, nameOf, onPay }: Props) {
   const [showSettle, setShowSettle] = useState(false);
   const balances = useMemo(() => computeBalances(expenses), [expenses]);
-  const transfers = useMemo(() => minimalTransfers(balances), [balances]);
+  const transfers = useMemo(() => minimalTransfers(balances)
+    .sort((a, b) => compareNames(nameOf(a.from), nameOf(b.from)) || compareNames(nameOf(a.to), nameOf(b.to))), [balances, nameOf]);
 
   // Miembros actuales + cualquiera con saldo pendiente (ex-miembros que aún deben/se les debe)
   const ids = [...new Set([...members.map((m) => m.id), ...[...balances].filter(([, v]) => v !== 0).map(([id]) => id)])];
-  const rows = ids.map((id) => ({ id, cents: balances.get(id) ?? 0 })).sort((a, b) => b.cents - a.cents);
+  const rows = ids.map((id) => ({ id, cents: balances.get(id) ?? 0 })).sort((a, b) => b.cents - a.cents || compareNames(nameOf(a.id), nameOf(b.id)));
   const settled = transfers.length === 0;
   const who = (id: string) => `${nameOf(id)}${id === me ? " (tú)" : ""}`;
 

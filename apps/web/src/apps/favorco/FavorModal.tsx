@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import type { LlmConfigStatus } from "@colegasco/shared";
 import { api } from "../../api";
 import Modal from "../../components/Modal";
+import { compareNames } from "../../members";
 import type { LocalFavor, LocalMember } from "../../db";
 import { todayISO } from "../../dates";
 import { addFavor, updateFavor } from "./sync";
@@ -36,6 +37,7 @@ function FavorForm({ target, groupId, me, members, nameOf, onClose, onSaved }: O
   const candidates = members.map((m) => m.id);
   if (!candidates.includes(me)) candidates.push(me);
   if (editing) for (const id of editing.madeBy) if (!candidates.includes(id)) candidates.push(id);
+  candidates.sort((a, b) => compareNames(nameOf(a), nameOf(b)));
   const active = new Set(members.map((m) => m.id)).add(me);
   const label = (id: string) => `${nameOf(id)}${id === me ? " (tú)" : ""}${active.has(id) ? "" : " (ex)"}`;
 
@@ -62,7 +64,7 @@ function FavorForm({ target, groupId, me, members, nameOf, onClose, onSaved }: O
 
   const toggleMaker = (id: string) => setMakers((cur) =>
     cur.includes(id) ? (cur.length > 1 ? cur.filter((x) => x !== id) : cur) : candidates.filter((c) => c === id || cur.includes(c)));
-  const makersLabel = makers.map(label).join(", ");
+  const makersLabel = candidates.filter((c) => makers.includes(c)).map(label).join(", ");
 
   async function submit(e: FormEvent) {
     e.preventDefault();

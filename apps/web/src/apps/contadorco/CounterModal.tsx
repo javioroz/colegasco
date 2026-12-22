@@ -2,6 +2,7 @@ import { COUNTER_COLORS, type CounterColor } from "@colegasco/shared";
 import { useState, type FormEvent } from "react";
 import Modal from "../../components/Modal";
 import type { LocalCounter, LocalMember } from "../../db";
+import { compareNames } from "../../members";
 import { addCounter, updateCounter } from "./sync";
 
 const COLOR_NAMES: Record<CounterColor, string> = {
@@ -33,7 +34,8 @@ function CounterForm({ target, groupId, me, members, nameOf, onClose, onSaved }:
   const editing = target === "new" ? null : target;
   const active = members.map((m) => m.id);
   // Al editar, también quienes ya cuentan aunque hayan dejado el grupo
-  const candidates = [...active, ...(editing?.members ?? []).filter((id) => !active.includes(id))];
+  const candidates = [...active, ...(editing?.members ?? []).filter((id) => !active.includes(id))]
+    .sort((a, b) => compareNames(nameOf(a), nameOf(b)));
 
   const [title, setTitle] = useState(editing?.title ?? "");
   const [kind, setKind] = useState<LocalCounter["kind"]>(editing?.kind ?? "single");
