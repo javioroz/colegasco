@@ -1,7 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import {
-  createGroupSchema,
+  archiveGroupSchema, groupsOrderSchema, createGroupSchema,
   joinGroupSchema,
   newMemberSchema,
   type InvitePreview,
@@ -152,11 +152,30 @@ export async function routes(app: FastifyInstance) {
     // ---------- Grupos ----------
     priv.get("/groups", async (req) => {
       const { rows } = await pool.query(
-        `SELECT g.id, g.name, g.emoji, g.apps FROM groups g JOIN memberships m ON m.group_id = g.id
-         WHERE m.user_id = $1 ORDER BY g.created_at`,
+        `SELECT g.id, g.name, g.emoji, g.apps, m.archived FROM groups g JOIN memberships m ON m.group_id = g.id
+         WHERE m.user_id = $1 ORDER BY m.position NULLS LAST, g.created_at`,
         [req.user.id],
       );
-      return rows;
+      return rows.map((g, position) => ({ ...g, position }));
+    });
+
+    // Orden y archivado: solo afectan a mi listado
+    priv.put("/me/groups-order", async (req) => {
+      const { ids } = groupsOrderSchema.parse(req.body);
+      await pool.query(
+        `UPDATE memberships m SET position = o.n FROM unnest($2::uuid[]) WITH ORDINALITY AS o(group_id, n)
+         WHERE m.group_id = o.group_id AND m.user_id = $1`,
+        [req.user.id, ids],
+      );
+      return { ok: true };
+    });
+
+    priv.put("/groups/:id/archived", async (req, reply) => {
+      const { id } = uuidParam.parse(req.params);
+      const { archived } = archiveGroupSchema.parse(req.body);
+      if (!(await requireMember(req, reply, id))) return;
+      await pool.query("UPDATE memberships SET archived = $3 WHERE group_id = $1 AND user_id = $2", [id, req.user.id, archived]);
+      return { ok: true };
     });
 
     priv.post("/groups", async (req, reply) => {
@@ -236,7 +255,7 @@ export async function routes(app: FastifyInstance) {
       if (!target.rowCount) return reply.code(404).send({ error: "miembro no encontrado" });
       if (target.rows[0].user_id === req.user.id) return reply.code(400).send({ error: "usa 'salir del grupo' para abandonarlo" });
       // Una cuenta se desvincula (la persona y su historial se quedan, sin reclamar); una persona sin cuenta se borra
-      if (target.rows[0].user_id) await pool.query("UPDATE memberships SET user_id = NULL WHERE group_id=$1 AND id=$2", [id, memberId]);
+      if (target.rows[0].user_id) await pool.query("UPDATE memberships SET user_id = NULL, position = NULL, archived = false WHERE group_id=$1 AND id=$2", [id, memberId]);
       else await pool.query("DELETE FROM memberships WHERE group_id=$1 AND id=$2", [id, memberId]);
       return { ok: true };
     });
@@ -245,7 +264,7 @@ export async function routes(app: FastifyInstance) {
       const { id } = uuidParam.parse(req.params);
       if (!(await requireMember(req, reply, id))) return;
       // Tu persona se queda en el grupo (con su historial) y otra cuenta podrá reclamarla
-      await pool.query("UPDATE memberships SET user_id = NULL, role = 'member' WHERE group_id=$1 AND user_id=$2", [id, req.user.id]);
+      await pool.query("UPDATE memberships SET user_id = NULL, role = 'member', position = NULL, archived = false WHERE group_id=$1 AND user_id=$2", [id, req.user.id]);
       // si se fue el creador, la cuenta más antigua pasa a ser creador
       await pool.query(
         `UPDATE memberships SET role='owner'
