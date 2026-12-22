@@ -12,7 +12,7 @@ export default defineConfig({
       manifest: {
         name: "ColegasCo",
         short_name: "ColegasCo",
-        description: "Apps para compañeros de piso y amigos: compra, gastos, favores y viajes",
+        description: "Apps para compañeros de piso y amigos: compra, gastos, favores, viajes y contadores",
         theme_color: "#0136a3",
         background_color: "#e4f0fd",
         display: "standalone",

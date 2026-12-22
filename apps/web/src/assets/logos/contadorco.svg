@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 187">
+  <!-- Logo de ContadoresCo: mismas siluetas y fondo que el resto de la familia, con un +1 en medio -->
+  <rect width="192" height="187" rx="45" fill="#e4f0fd"/>
+  <g fill="#0037a3" stroke="#0037a3" stroke-width=".6"><circle cx="47.5" cy="62.5" r="15.8"/><path transform="translate(.4 .4)" d="M14 113C14 93 26.5 80.7 44 80.7C54.5 80.7 62.3 86 65.4 94.5C67.8 101.5 62.3 106 57.3 101.4C54 98.5 50.5 96.4 46 96.4C38 96.4 32.4 103 32.4 112C32.4 115 33 116.5 32.8 119C32.4 124.5 28.5 128 23.6 128C18 128 14 123.5 14 118Z"/></g>
+  <g fill="#159bfd" stroke="#159bfd" stroke-width=".6"><circle cx="145.5" cy="62.5" r="15.8"/><path transform="matrix(-1 0 0 1 192.2 .4)" d="M14 113C14 93 26.5 80.7 44 80.7C54.5 80.7 62.3 86 65.4 94.5C67.8 101.5 62.3 106 57.3 101.4C54 98.5 50.5 96.4 46 96.4C38 96.4 32.4 103 32.4 112C32.4 115 33 116.5 32.8 119C32.4 124.5 28.5 128 23.6 128C18 128 14 123.5 14 118Z"/></g>
+  <path d="M69.5 124H95.5M82.5 111V137M106 110L118 102.5V141" fill="none" stroke="#8b5cf6" stroke-width="11.2" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

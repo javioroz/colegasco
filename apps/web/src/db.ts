@@ -1,5 +1,5 @@
 import Dexie, { type Table } from "dexie";
-import type { Expense, Favor, Group, Item, Note, TripDoc, TripDocKind, TripDocOf } from "@colegasco/shared";
+import type { Counter, CounterOp, Expense, Favor, Group, Item, Note, TripDoc, TripDocKind, TripDocOf } from "@colegasco/shared";
 
 /** Item local: dirty=1 => hay cambios pendientes de enviar al servidor. */
 export interface LocalItem extends Item {
@@ -24,6 +24,16 @@ export interface LocalFavor extends Favor {
 /** Documento de ViajesCo (viaje, tarea, idea, actividad, reserva), con la misma semántica de `dirty`. */
 export type LocalTripDoc = TripDoc & { groupId: string; dirty: 0 | 1 };
 export type LDoc<K extends TripDocKind> = TripDocOf<K> & { groupId: string; dirty: 0 | 1 };
+/** Contador local (ContadoresCo), con la misma semántica de `dirty`. `values` es lo último que confirmó el servidor. */
+export interface LocalCounter extends Counter {
+  groupId: string;
+  dirty: 0 | 1;
+}
+/** Pulsaciones de − / + aún sin confirmar. sent=1 => ya se intentó enviar y no se puede modificar (solo reintentar). */
+export interface LocalCounterOp extends CounterOp {
+  groupId: string;
+  sent: 0 | 1;
+}
 /** Miembro cacheado para poder mostrar nombres sin conexión. `active=0` => ya no pertenece al grupo. */
 export interface LocalMember {
   groupId: string;
@@ -45,6 +55,8 @@ class ColegasCoDB extends Dexie {
   favors!: Table<LocalFavor, string>;
   notes!: Table<LocalNote, string>;
   tripDocs!: Table<LocalTripDoc, string>;
+  counters!: Table<LocalCounter, string>;
+  counterOps!: Table<LocalCounterOp, string>;
   members!: Table<LocalMember, [string, string]>;
   meta!: Table<Meta, string>;
   constructor() {
@@ -77,11 +89,13 @@ class ColegasCoDB extends Dexie {
         if (typeof f.madeBy === "string") f.madeBy = [f.madeBy];
         delete f.affected;
       }));
+    // v10: ContadoresCo
+    this.version(10).stores({ counters: "id, groupId, [groupId+dirty]", counterOps: "id, groupId, counterId" });
   }
 }
 
 export const db = new ColegasCoDB();
 
 export async function clearLocalData() {
-  await Promise.all([db.groups.clear(), db.items.clear(), db.expenses.clear(), db.favors.clear(), db.notes.clear(), db.tripDocs.clear(), db.members.clear(), db.meta.clear()]);
+  await Promise.all([db.groups.clear(), db.items.clear(), db.expenses.clear(), db.favors.clear(), db.notes.clear(), db.tripDocs.clear(), db.counters.clear(), db.counterOps.clear(), db.members.clear(), db.meta.clear()]);
 }

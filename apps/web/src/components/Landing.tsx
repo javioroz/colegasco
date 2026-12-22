@@ -13,6 +13,7 @@ const DETAILS: Record<string, string[]> = {
   gastoco: ["Reparte gastos entre quienes quieras", "Saldos claros de quién debe a quién", "Salda con el mínimo de pagos"],
   favorco: ["Registra favores con puntos de −10 a +10", "Ranking de amistad del grupo", "Sorteo justo de la próxima tarea"],
   viajeco: ["Itinerario día a día", "Reservas con códigos y adjuntos", "Ideas, tareas y portada con foto"],
+  contadorco: ["Cuenta rondas, vidas o lo que sea", "Un marcador por persona o común", "Todos pueden sumar a la vez"],
 };
 
 export default function Landing({ onJoin }: { onJoin: () => void }) {
@@ -23,7 +24,7 @@ export default function Landing({ onJoin }: { onJoin: () => void }) {
         <h2>Todo lo que compartís, <span>en un solo sitio</span></h2>
         <p>
           ColegasCo reúne en una sola cuenta las pequeñas apps del día a día en grupo: la compra, los gastos,
-          los favores y los viajes. Sin discusiones, sin hojas de cálculo, sin perder el hilo del chat.
+          los favores, los viajes y los contadores. Sin discusiones, sin hojas de cálculo, sin perder el hilo del chat.
         </p>
         <div className="lp-hero-logos" aria-hidden="true">
           {APPS.map((a, i) => <img key={a.id} src={a.logo} alt="" style={{ animationDelay: `${i * 0.4}s` }} />)}
@@ -31,7 +32,7 @@ export default function Landing({ onJoin }: { onJoin: () => void }) {
       </section>
 
       <section className="lp-section">
-        <h3 className="lp-h">Cuatro apps, una cuenta</h3>
+        <h3 className="lp-h">Cinco apps, una cuenta</h3>
         <div className="lp-apps">
           {APPS.map((a) => (
             <article key={a.id} className="lp-app" style={{ ["--c" as string]: a.color }}>

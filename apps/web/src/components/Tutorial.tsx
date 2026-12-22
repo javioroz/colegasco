@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { logos } from "../assets/logos";
+import contadores from "../assets/tutorial/contadores.jpg";
 import favores from "../assets/tutorial/favores.jpg";
 import gastos from "../assets/tutorial/gastos.jpg";
 import grupos from "../assets/tutorial/grupos.jpg";
@@ -27,6 +28,8 @@ const STEPS: Step[] = [
     text: "Planifica escapadas en grupo: itinerario por días, reservas con sus códigos, tareas pendientes e ideas de sitios." },
   { title: "El resumen del viaje", color: "#00CEC9", img: viaje, logo: logos.viajeco,
     text: "Cada viaje tiene su portada con foto y un mapa con todas las actividades del itinerario, numeradas por día. Debajo, las tareas y las ideas del grupo." },
+  { title: "ContadoresCo", color: "#8B5CF6", img: contadores, logo: logos.contadorco,
+    text: "Cuenta lo que quieras: rondas, vidas de un juego, veces que alguien repite una palabra… Con un número común o uno por persona, y podéis sumar todos a la vez." },
   { title: "¡Trae a tus colegas!", color: "#0136a3", logo: logos.colegasco,
     text: "Invita a quien quieras desde el menú de usuario (arriba a la derecha) → «Invitar a ColegasCo», o comparte el enlace de un grupo desde sus ajustes. Todo funciona también sin conexión y se sincroniza solo." },
 ];

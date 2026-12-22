@@ -3,6 +3,7 @@ import type { AppId, Group } from "@colegasco/shared";
 import { logos } from "../assets/logos";
 import { CestaBadge } from "./cestaco/CestaContent";
 import NotasContent from "./cestaco/NotasContent";
+import ContadorContent, { ContadorBadge } from "./contadorco/ContadorContent";
 import FavorContent, { FavorBadge } from "./favorco/FavorContent";
 import FavorSettings from "./favorco/FavorSettings";
 import GastoContent, { GastoBadge } from "./gastoco/GastoContent";
@@ -47,6 +48,10 @@ export const APPS: AppDef[] = [
   {
     id: "viajeco", name: "ViajesCo", logo: logos.viajeco, tagline: "Planes de viaje en grupo", color: "#00CEC9", ready: true,
     Content: ViajeContent, Badge: ViajeBadge,
+  },
+  {
+    id: "contadorco", name: "ContadoresCo", logo: logos.contadorco, tagline: "Contadores compartidos", color: "#8B5CF6", ready: true,
+    Content: ContadorContent, Badge: ContadorBadge,
   },
 ];
 

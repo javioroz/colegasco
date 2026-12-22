@@ -52,11 +52,11 @@ export interface AuthResponse {
 }
 
 // ---------- Aplicaciones de la plataforma ----------
-export const APP_IDS = ["cestaco", "gastoco", "favorco", "viajeco"] as const;
+export const APP_IDS = ["cestaco", "gastoco", "favorco", "viajeco", "contadorco"] as const;
 export const appIdSchema = z.enum(APP_IDS);
 export type AppId = z.infer<typeof appIdSchema>;
 
-// ---------- Grupos (cada grupo tiene todas las apps: cesta, gastos, favores, viajes) ----------
+// ---------- Grupos (cada grupo tiene todas las apps: cesta, gastos, favores, viajes, contadores) ----------
 export const memberNameSchema = z.string().trim().min(1).max(40);
 export const newMemberSchema = z.object({
   id: z.string().uuid(), // generado en cliente
@@ -270,4 +270,5 @@ export interface FavorEvaluation {
   nickname: string;
 }
 export * from "./viajeco.js";
+export * from "./contadorco.js";
 export * from "./version.js";
