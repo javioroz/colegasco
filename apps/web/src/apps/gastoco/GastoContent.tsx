@@ -11,7 +11,7 @@ import BalancesTab from "./BalancesTab";
 import ExpenseModal from "./ExpenseModal";
 import StatsTab from "./StatsTab";
 import { dateLabel, eur, todayISO } from "./format";
-import { refreshMembers, useMe } from "../../members";
+import { refreshMembers, useMe, sortByName } from "../../members";
 import { addExpense, syncExpenses } from "./sync";
 
 /** Saldo del usuario en un grupo (tarjeta del listado), desde datos locales. */
@@ -46,7 +46,7 @@ export default function GastoContent({ group, onGone }: GroupContentProps) {
   const [modal, setModal] = useState<"new" | LocalExpense | null>(null);
   const [status, setStatus] = useState<"idle" | "syncing" | "offline" | "error">("idle");
 
-  const members = useMemo(() => (memberRows ?? []).filter((m) => m.active === 1), [memberRows]);
+  const members = useMemo(() => sortByName((memberRows ?? []).filter((m) => m.active === 1)), [memberRows]);
   const names = useMemo(() => {
     return new Map((memberRows ?? []).map((x) => [x.id, x.name]));
   }, [memberRows]);
@@ -133,7 +133,7 @@ export default function GastoContent({ group, onGone }: GroupContentProps) {
         add={{ label: "Añadir gasto", onClick: () => setModal("new") }}
       />
 
-      <ExpenseModal target={modal} groupId={id} me={me} members={members} nameOf={nameOf} onClose={() => setModal(null)} onSaved={() => { setTab("expenses"); void sync(); }} />
+      <ExpenseModal target={modal && modal !== "new" ? expenses?.find((e) => e.id === modal.id) ?? modal : modal} groupId={id} me={me} members={members} nameOf={nameOf} onClose={() => setModal(null)} onSaved={() => { setTab("expenses"); void sync(); }} />
     </>
   );
 }

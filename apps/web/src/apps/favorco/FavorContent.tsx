@@ -6,7 +6,7 @@ import { StarIcon, TrophyIcon } from "../../components/icons";
 import { dateLabel } from "../../dates";
 import SyncButton from "../../components/SyncButton";
 import { db, type LocalFavor } from "../../db";
-import { refreshMembers, useMe } from "../../members";
+import { refreshMembers, useMe, compareNames, sortByName } from "../../members";
 import type { GroupContentProps } from "../registry";
 import FavorModal from "./FavorModal";
 import RankingTab from "./RankingTab";
@@ -43,7 +43,7 @@ export default function FavorContent({ group, onGone }: GroupContentProps) {
   const [modal, setModal] = useState<"new" | LocalFavor | null>(null);
   const [status, setStatus] = useState<"idle" | "syncing" | "offline" | "error">("idle");
 
-  const members = useMemo(() => (memberRows ?? []).filter((m) => m.active === 1), [memberRows]);
+  const members = useMemo(() => sortByName((memberRows ?? []).filter((m) => m.active === 1)), [memberRows]);
   const names = useMemo(() => {
     return new Map((memberRows ?? []).map((x) => [x.id, x.name]));
   }, [memberRows]);
@@ -98,7 +98,7 @@ export default function FavorContent({ group, onGone }: GroupContentProps) {
                         <span className={`fav-score ${cls(f.score)}`}>{signed(f.score)}</span>
                       </span>
                       <span className="fav-detail">
-                        Hecho por {f.madeBy.map((id) => nameOf(id) + (id === me ? " (tú)" : "")).join(", ")}
+                        Hecho por {[...f.madeBy].sort((a, b) => compareNames(nameOf(a), nameOf(b))).map((id) => nameOf(id) + (id === me ? " (tú)" : "")).join(", ")}
                       </span>
                       {f.ai && f.aiComment && <span className="ai-note">🤖 {f.aiComment}</span>}
                     </button>
@@ -122,7 +122,7 @@ export default function FavorContent({ group, onGone }: GroupContentProps) {
         add={{ label: "Añadir favor", onClick: () => setModal("new") }}
       />
 
-      <FavorModal target={modal} groupId={id} me={me} members={members} nameOf={nameOf} onClose={() => setModal(null)} onSaved={() => { setTab("favors"); void sync(); }} />
+      <FavorModal target={modal && modal !== "new" ? favors?.find((f) => f.id === modal.id) ?? modal : modal} groupId={id} me={me} members={members} nameOf={nameOf} onClose={() => setModal(null)} onSaved={() => { setTab("favors"); void sync(); }} />
     </>
   );
 }

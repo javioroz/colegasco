@@ -1,3 +1,8 @@
+import { closestCenter, DndContext, KeyboardSensor, PointerSensor, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
+import { restrictToVerticalAxis } from "@dnd-kit/modifiers";
+import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+import type { Group } from "@colegasco/shared";
 import { useLiveQuery } from "dexie-react-hooks";
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
@@ -8,17 +13,22 @@ import { useAuth } from "../auth";
 import EmojiPicker from "../components/EmojiPicker";
 import Header from "../components/Header";
 import { AddButton } from "../components/Dock";
-import { HelpIcon } from "../components/icons";
+import { ArchiveIcon, GripIcon, HelpIcon, UnarchiveIcon } from "../components/icons";
 import Modal from "../components/Modal";
 import Tutorial, { markTutorialSeen, tutorialSeen } from "../components/Tutorial";
 import InstallGuide, { isStandalone } from "../components/InstallGuide";
 import UserMenu from "../components/UserMenu";
 import { db } from "../db";
-import { refreshGroups } from "../groups";
+import { refreshGroups, sortGroups } from "../groups";
 import { saveMembers } from "../members";
 
 export default function GroupsPage() {
-  const groups = useLiveQuery(() => db.groups.toArray(), []);
+  const all = useLiveQuery(() => db.groups.toArray(), []);
+  const groups = all && sortGroups(all);
+  const active = groups?.filter((g) => !g.archived) ?? [];
+  const archived = groups?.filter((g) => g.archived) ?? [];
+  const [showArchived, setShowArchived] = useState(false);
+  const [listError, setListError] = useState("");
 
   const [modalOpen, setModalOpen] = useState(false);
   const [tab, setTab] = useState<"create" | "join">("create");
@@ -38,6 +48,35 @@ export default function GroupsPage() {
   function closeTutorial() { if (session) markTutorialSeen(session.user.id); setTutorialOpen(false); }
 
   useEffect(() => { refreshGroups().catch(() => {}); }, []); // sin red: se usa lo local
+
+  const sensors = useSensors(
+    useSensor(PointerSensor),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  );
+
+  /** El cambio se ve al momento; si el servidor no lo guarda, se deshace y se avisa. */
+  async function change(local: () => Promise<unknown>, remote: () => Promise<unknown>, undo: () => Promise<unknown>) {
+    setListError("");
+    await local();
+    try { await remote(); } catch {
+      await undo();
+      setListError("No se ha podido guardar. Comprueba tu conexión e inténtalo de nuevo.");
+    }
+  }
+
+  function onDragEnd({ active: dragged, over }: DragEndEvent) {
+    if (!over || dragged.id === over.id) return;
+    const before = [...active, ...archived];
+    const from = active.findIndex((g) => g.id === dragged.id);
+    const to = active.findIndex((g) => g.id === over.id);
+    if (from < 0 || to < 0) return;
+    const next = [...arrayMove(active, from, to), ...archived];
+    const save = (list: Group[]) => db.transaction("rw", db.groups, () => Promise.all(list.map((g, position) => db.groups.update(g.id, { position }))));
+    void change(() => save(next), () => api.orderGroups(next.map((g) => g.id)), () => save(before));
+  }
+
+  const setArchived = (id: string, value: boolean) =>
+    void change(() => db.groups.update(id, { archived: value }), () => api.archiveGroup(id, value), () => db.groups.update(id, { archived: !value }));
 
   function closeModal() { setModalOpen(false); setError(""); }
   function resetForm() {
@@ -82,17 +121,27 @@ export default function GroupsPage() {
       />
       <main className="with-fab">
         <h2>Mis grupos</h2>
-        <ul className="cards">
-          {groups?.map((g) => (
-            <li key={g.id}>
-              <Link to={`/g/${g.id}`} className="group-card">
-                <span className="group-emoji">{g.emoji ?? DEFAULT_GROUP_EMOJI}</span>
-                <span className="group-name">{g.name}</span>
-              </Link>
-            </li>
-          ))}
-          {groups?.length === 0 && <li className="muted">Aún no tienes grupos. Pulsa + para crear uno o unirte a uno.</li>}
-        </ul>
+        <DndContext sensors={sensors} collisionDetection={closestCenter} modifiers={[restrictToVerticalAxis]} onDragEnd={onDragEnd}>
+          <SortableContext items={active.map((g) => g.id)} strategy={verticalListSortingStrategy}>
+            <ul className="cards">
+              {active.map((g) => <GroupCard key={g.id} group={g} sortable={active.length > 1} onArchive={() => setArchived(g.id, true)} />)}
+              {groups?.length === 0 && <li className="muted">Aún no tienes grupos. Pulsa + para crear uno o unirte a uno.</li>}
+            </ul>
+          </SortableContext>
+        </DndContext>
+        {listError && <p className="error">{listError}</p>}
+        {archived.length > 0 && (
+          <>
+            <button className="link archived-toggle" aria-expanded={showArchived} onClick={() => setShowArchived((v) => !v)}>
+              <ArchiveIcon /> {showArchived ? "Ocultar archivados" : `Archivados (${archived.length})`}
+            </button>
+            {showArchived && (
+              <ul className="cards">
+                {archived.map((g) => <GroupCard key={g.id} group={g} sortable={false} onArchive={() => setArchived(g.id, false)} />)}
+              </ul>
+            )}
+          </>
+        )}
       </main>
 
       <Tutorial open={tutorialOpen} onClose={closeTutorial} onFinish={() => { if (!isStandalone()) setInstallOpen(true); }} />
@@ -133,5 +182,24 @@ export default function GroupsPage() {
         {error && <p className="error">{error}</p>}
       </Modal>
     </>
+  );
+}
+
+function GroupCard({ group: g, sortable, onArchive }: { group: Group; sortable: boolean; onArchive: () => void }) {
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } =
+    useSortable({ id: g.id, disabled: !sortable });
+  const label = `${g.archived ? "Desarchivar" : "Archivar"} ${g.name}`;
+  return (
+    <li ref={setNodeRef} style={{ transform: CSS.Translate.toString(transform), transition }}
+      className={`group-card group-row${isDragging ? " dragging" : ""}`}>
+      {sortable && <button type="button" ref={setActivatorNodeRef} className="drag-handle" aria-label={`Arrastrar para reordenar ${g.name}`} {...attributes} {...listeners}><GripIcon /></button>}
+      <Link to={`/g/${g.id}`} className="group-link">
+        <span className="group-emoji">{g.emoji ?? DEFAULT_GROUP_EMOJI}</span>
+        <span className="group-name">{g.name}</span>
+      </Link>
+      <button type="button" className="icon-btn" aria-label={label} title={g.archived ? "Desarchivar" : "Archivar"} onClick={onArchive}>
+        {g.archived ? <UnarchiveIcon /> : <ArchiveIcon />}
+      </button>
+    </li>
   );
 }

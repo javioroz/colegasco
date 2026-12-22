@@ -4,6 +4,7 @@ import { Link, useParams } from "react-router-dom";
 import { useApp } from "../apps/AppLayout";
 import { APPS, DEFAULT_GROUP_EMOJI } from "../apps/registry";
 import { db } from "../db";
+import { sortGroups } from "../groups";
 import { PlusIcon } from "./icons";
 
 export interface DockTab<T extends string> { id: T; label: string; icon: ReactNode }
@@ -113,8 +114,9 @@ export function AppSwitcher({ solo }: { solo?: boolean }) {
 
 /** Botón con el emoji del grupo actual; abre un popover para saltar a otro grupo sin volver al listado. */
 export function GroupSwitcher({ currentId }: { currentId: string }) {
-  const groups = useLiveQuery(() => db.groups.toArray(), []) ?? [];
-  const current = groups.find((g) => g.id === currentId);
+  const all = useLiveQuery(() => db.groups.toArray(), []) ?? [];
+  const current = all.find((g) => g.id === currentId);
+  const groups = sortGroups(all.filter((g) => !g.archived || g.id === currentId));
 
   return (
     <AddButton left solo label={`Cambiar de grupo (ahora ${current?.name ?? "…"})`}

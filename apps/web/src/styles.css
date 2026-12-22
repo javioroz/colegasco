@@ -694,3 +694,22 @@ button.danger { background: transparent; color: #dc2626; border: 1px solid curre
 .color-picker { display: flex; flex-wrap: wrap; gap: .5rem; }
 .color-opt { width: 44px; height: 44px; padding: 0; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--fg) 25%, transparent); }
 .color-opt.selected { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+/* Visualización antes de editar (gastos, favores, actividades, ideas y tareas) */
+.modal:has(.detail) .drawer-head h2 { white-space: normal; overflow-wrap: anywhere; }
+.detail { display: flex; flex-direction: column; gap: .85rem; }
+.detail p { margin: 0; }
+.detail-value { font-size: 1rem; font-weight: 400; white-space: pre-wrap; overflow-wrap: anywhere; }
+.detail-amount { font-size: 2rem; font-weight: 700; text-align: center; }
+.detail-shares { list-style: none; margin: 0; padding: 0; }
+.detail-shares li { display: flex; justify-content: space-between; gap: .75rem; padding: .2rem 0; }
+
+/* Mis grupos: asa, enlace y botón de archivar dentro de la tarjeta */
+.group-card.group-row { gap: .5rem; padding: 0 .4rem 0 1rem; }
+.group-link { flex: 1; min-width: 0; display: flex; align-items: center; gap: .9rem; padding: .9rem 0; color: inherit; text-decoration: none; }
+.group-row .icon-btn { flex: none; color: var(--muted); }
+.group-row .icon-btn svg { width: 20px; height: 20px; }
+.group-row.dragging { position: relative; z-index: 5; box-shadow: 0 6px 18px rgb(0 0 0 / .3); }
+.group-row:active { transform: none; }
+.archived-toggle { display: flex; align-items: center; gap: .5rem; margin: 0 auto; color: var(--muted); }
+.archived-toggle svg { width: 18px; height: 18px; }

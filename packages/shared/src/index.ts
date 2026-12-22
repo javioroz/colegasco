@@ -81,6 +81,9 @@ export const updateGroupSchema = z.object({
   /** Apps que se muestran en el panel del grupo (si no se envía, no cambia). */
   apps: z.array(appIdSchema).max(APP_IDS.length).optional(),
 });
+/** Orden de mis grupos en la página principal (todos sus ids, ya ordenados). */
+export const groupsOrderSchema = z.object({ ids: z.array(z.string().uuid()).max(500) });
+export const archiveGroupSchema = z.object({ archived: z.boolean() });
 /** Al unirse con una invitación: elegir quién eres entre los miembros sin reclamar, o añadirte con un nombre nuevo. */
 export const joinGroupSchema = z.union([
   z.object({ memberId: z.string().uuid() }),
@@ -99,6 +102,9 @@ export interface Group {
   emoji: string;
   /** Apps activadas en el panel del grupo. */
   apps: AppId[];
+  /** Personales de cada usuario: orden en la página principal (sin él, al final) y si lo tiene archivado. */
+  position?: number;
+  archived?: boolean;
 }
 export interface Member {
   id: string;

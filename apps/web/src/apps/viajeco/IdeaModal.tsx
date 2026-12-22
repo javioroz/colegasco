@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import ViewEditModal, { Detail } from "../../components/ViewEditModal";
 import Modal from "../../components/Modal";
 import type { LDoc } from "../../db";
 import LocationField, { type Place } from "./LocationField";
@@ -13,14 +14,28 @@ interface Props {
 }
 
 export default function IdeaModal({ target, onClose, ...rest }: Props) {
+  if (!target) return null;
+  if (target === "new") {
+    return <Modal open onClose={onClose} title="Nueva idea"><IdeaForm target={target} onClose={onClose} {...rest} /></Modal>;
+  }
   return (
-    <Modal open={target !== null} onClose={onClose} title={target === "new" ? "Nueva idea" : "Editar idea"}>
-      {target && <IdeaForm key={target === "new" ? "new" : target.id} target={target} onClose={onClose} {...rest} />}
-    </Modal>
+    <ViewEditModal key={target.id} viewTitle={target.data.title} editTitle="Editar idea" onClose={onClose}
+      onDelete={async () => { if (await removeIdea(target.id)) { onClose(); rest.onChange(); } }}
+      edit={(done) => <IdeaForm target={target} onClose={onClose} onSubmitted={done} {...rest} />}>
+      <Detail label="Ubicación">{target.data.location}</Detail>
+      <Detail label="Descripción">{target.data.description}</Detail>
+      {!target.data.location && !target.data.description && <p className="muted">Sin más detalles.</p>}
+    </ViewEditModal>
   );
 }
 
-function IdeaForm({ target, groupId, tripId, onClose, onChange }: Omit<Props, "target"> & { target: "new" | LDoc<"idea"> }) {
+async function removeIdea(id: string) {
+  if (!confirm("¿Eliminar esta idea?")) return false;
+  await removeDoc(id);
+  return true;
+}
+
+function IdeaForm({ target, groupId, tripId, onClose, onChange, onSubmitted }: Omit<Props, "target"> & { target: "new" | LDoc<"idea">; onSubmitted?: () => void }) {
   const editing = target === "new" ? null : target;
   const [title, setTitle] = useState(editing?.data.title ?? "");
   const [description, setDescription] = useState(editing?.data.description ?? "");
@@ -31,11 +46,10 @@ function IdeaForm({ target, groupId, tripId, onClose, onChange }: Omit<Props, "t
     const data = { title, description, ...place };
     if (editing) await patchDoc(editing.id, data);
     else await addDoc(groupId, "idea", tripId, data);
-    onClose(); onChange();
+    (onSubmitted ?? onClose)(); onChange();
   }
   async function remove() {
-    if (!editing || !confirm("¿Eliminar esta idea?")) return;
-    await removeDoc(editing.id);
+    if (!editing || !(await removeIdea(editing.id))) return;
     onClose(); onChange();
   }
 

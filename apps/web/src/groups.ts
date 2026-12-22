@@ -1,3 +1,4 @@
+import type { Group } from "@colegasco/shared";
 import { api } from "./api";
 import { db } from "./db";
 
@@ -26,3 +27,7 @@ export async function refreshGroups() {
     await db.groups.bulkPut(groups);
   });
 }
+
+/** Mis grupos en el orden elegido; los recién creados (sin posición) van al final. */
+export const sortGroups = <T extends Group>(groups: T[]) =>
+  [...groups].sort((a, b) => (a.position ?? Infinity) - (b.position ?? Infinity) || a.name.localeCompare(b.name, "es"));

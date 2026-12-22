@@ -1,7 +1,9 @@
 import { useEffect, useState, type FormEvent } from "react";
 import type { LlmConfigStatus } from "@colegasco/shared";
 import { api } from "../../api";
+import ViewEditModal, { Detail } from "../../components/ViewEditModal";
 import Modal from "../../components/Modal";
+import { compareNames } from "../../members";
 import type { LocalFavor, LocalMember } from "../../db";
 import { todayISO } from "../../dates";
 import { addFavor, updateFavor } from "./sync";
@@ -19,23 +21,49 @@ interface Props {
 }
 
 export default function FavorModal({ target, onClose, ...rest }: Props) {
+  if (!target) return null;
+  if (target === "new") {
+    return <Modal open onClose={onClose} title="Nuevo favor"><FavorForm target={target} onClose={onClose} {...rest} /></Modal>;
+  }
   return (
-    <Modal open={target !== null} onClose={onClose} title={target === "new" ? "Nuevo favor" : "Editar favor"}>
-      {target && <FavorForm key={target === "new" ? "new" : target.id} target={target} onClose={onClose} {...rest} />}
-    </Modal>
+    <ViewEditModal key={target.id} viewTitle="Favor" editTitle="Editar favor" onClose={onClose}
+      onDelete={async () => { if (await removeFavor(target.id)) { onClose(); rest.onSaved(); } }}
+      edit={(done) => <FavorForm target={target} onClose={onClose} onSubmitted={done} {...rest} />}>
+      <FavorView favor={target} me={rest.me} nameOf={rest.nameOf} />
+    </ViewEditModal>
+  );
+}
+
+async function removeFavor(id: string) {
+  if (!confirm("¿Eliminar este favor?")) return false;
+  await updateFavor(id, { deleted: true });
+  return true;
+}
+
+function FavorView({ favor: f, me, nameOf }: { favor: LocalFavor; me: string; nameOf: (id: string) => string }) {
+  const makers = [...f.madeBy].sort((a, b) => compareNames(nameOf(a), nameOf(b))).map((id) => nameOf(id) + (id === me ? " (tú)" : ""));
+  return (
+    <>
+      <Detail label="Descripción">{f.description}</Detail>
+      <Detail label="Hecho por">{makers.join(", ")}</Detail>
+      <Detail label="Fecha">{new Date(f.date + "T00:00:00").toLocaleDateString("es-ES")}</Detail>
+      <Detail label="Puntuación"><strong className={f.score > 0 ? "score-pos" : f.score < 0 ? "score-neg" : ""}>{signed(f.score)}</strong>{f.ai && " · puntuado por IA"}</Detail>
+      {f.ai && f.aiComment && <span className="ai-note">🤖 {f.aiComment}</span>}
+    </>
   );
 }
 
 const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((x) => b.includes(x));
 const signed = (n: number) => (n > 0 ? `+${n}` : `${n}`);
 
-function FavorForm({ target, groupId, me, members, nameOf, onClose, onSaved }: Omit<Props, "target"> & { target: "new" | LocalFavor }) {
+function FavorForm({ target, groupId, me, members, nameOf, onClose, onSaved, onSubmitted }: Omit<Props, "target"> & { target: "new" | LocalFavor } & { onSubmitted?: () => void }) {
   const editing = target === "new" ? null : target;
 
   // Quién puede aparecer: miembros activos + (al editar) los ya referenciados que ya no están
   const candidates = members.map((m) => m.id);
   if (!candidates.includes(me)) candidates.push(me);
   if (editing) for (const id of editing.madeBy) if (!candidates.includes(id)) candidates.push(id);
+  candidates.sort((a, b) => compareNames(nameOf(a), nameOf(b)));
   const active = new Set(members.map((m) => m.id)).add(me);
   const label = (id: string) => `${nameOf(id)}${id === me ? " (tú)" : ""}${active.has(id) ? "" : " (ex)"}`;
 
@@ -62,7 +90,7 @@ function FavorForm({ target, groupId, me, members, nameOf, onClose, onSaved }: O
 
   const toggleMaker = (id: string) => setMakers((cur) =>
     cur.includes(id) ? (cur.length > 1 ? cur.filter((x) => x !== id) : cur) : candidates.filter((c) => c === id || cur.includes(c)));
-  const makersLabel = makers.map(label).join(", ");
+  const makersLabel = candidates.filter((c) => makers.includes(c)).map(label).join(", ");
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -91,13 +119,12 @@ function FavorForm({ target, groupId, me, members, nameOf, onClose, onSaved }: O
     }
     if (editing) await updateFavor(editing.id, data);
     else await addFavor(groupId, data);
-    onClose();
+    (onSubmitted ?? onClose)();
     onSaved();
   }
 
   async function remove() {
-    if (!editing || !confirm("¿Eliminar este favor?")) return;
-    await updateFavor(editing.id, { deleted: true });
+    if (!editing || !(await removeFavor(editing.id))) return;
     onClose();
     onSaved();
   }

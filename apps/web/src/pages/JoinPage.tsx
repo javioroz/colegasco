@@ -6,6 +6,7 @@ import Header from "../components/Header";
 import { BackIcon } from "../components/icons";
 import { db } from "../db";
 import { refreshMembers } from "../members";
+import { sortByName } from "../members";
 
 /** Unirse con un código: eliges quién eres entre las personas del grupo (o te añades con un nombre nuevo). */
 export default function JoinPage() {
@@ -61,7 +62,7 @@ export default function JoinPage() {
             <h2>{preview.group.emoji} {preview.group.name}</h2>
             <p>¿Quién eres?</p>
             <ul className="list">
-              {preview.members.map((m) => (
+              {sortByName(preview.members).map((m) => (
                 <li key={m.id}>
                   <label className={m.claimed ? "muted" : ""}>
                     <input type="radio" name="who" disabled={m.claimed} checked={choice === m.id} onChange={() => setChoice(m.id)} />

@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { splitCents, splitWeighted, type SplitMode } from "@colegasco/shared";
+import { splitCents, splitExpense, splitWeighted, type SplitMode } from "@colegasco/shared";
 import EmojiPicker from "../../components/EmojiPicker";
+import ViewEditModal, { Detail } from "../../components/ViewEditModal";
 import Modal from "../../components/Modal";
 import type { LocalExpense, LocalMember } from "../../db";
+import { compareNames } from "../../members";
 import { eur, parseAmountToCents, todayISO } from "./format";
 import { addExpense, updateExpense } from "./sync";
 
@@ -22,20 +24,50 @@ interface Props {
 }
 
 export default function ExpenseModal({ target, onClose, ...rest }: Props) {
+  if (!target) return null;
+  if (target === "new") {
+    return <Modal open onClose={onClose} title="Nuevo gasto"><ExpenseForm target={target} onClose={onClose} {...rest} /></Modal>;
+  }
   return (
-    <Modal open={target !== null} onClose={onClose} title={target === "new" ? "Nuevo gasto" : "Editar gasto"}>
-      {target && <ExpenseForm key={target === "new" ? "new" : target.id} target={target} onClose={onClose} {...rest} />}
-    </Modal>
+    <ViewEditModal key={target.id} viewTitle={target.description} editTitle="Editar gasto" onClose={onClose}
+      onDelete={async () => { if (await removeExpense(target.id)) { onClose(); rest.onSaved(); } }}
+      edit={(done) => <ExpenseForm target={target} onClose={onClose} onSubmitted={done} {...rest} />}>
+      <ExpenseView expense={target} me={rest.me} nameOf={rest.nameOf} />
+    </ViewEditModal>
   );
 }
 
-function ExpenseForm({ target, groupId, me, members, nameOf, onClose, onSaved }: Omit<Props, "target"> & { target: "new" | LocalExpense; onClose: () => void }) {
+async function removeExpense(id: string) {
+  if (!confirm("¿Eliminar este gasto?")) return false;
+  await updateExpense(id, { deleted: true });
+  return true;
+}
+
+const SPLIT_NAMES: Record<SplitMode, string> = { equal: "a partes iguales", shares: "por partes", amounts: "por importes" };
+
+function ExpenseView({ expense: e, me, nameOf }: { expense: LocalExpense; me: string; nameOf: (id: string) => string }) {
+  const who = (id: string) => `${nameOf(id)}${id === me ? " (tú)" : ""}`;
+  const shares = [...splitExpense(e)].sort((a, b) => compareNames(nameOf(a[0]), nameOf(b[0])));
+  return (
+    <>
+      <p className="detail-amount">{e.category || DEFAULT_CATEGORY} {eur(e.amountCents)}</p>
+      <Detail label="Fecha">{new Date(e.date + "T00:00:00").toLocaleDateString("es-ES")}</Detail>
+      <Detail label="Pagado por">{who(e.paidBy)}</Detail>
+      <Detail label={`Dividido ${SPLIT_NAMES[e.split ?? "equal"]}`}>
+        <ul className="detail-shares">{shares.map(([id, cents]) => <li key={id}><span>{who(id)}</span><span>{eur(cents)}</span></li>)}</ul>
+      </Detail>
+    </>
+  );
+}
+
+function ExpenseForm({ target, groupId, me, members, nameOf, onClose, onSaved, onSubmitted }: Omit<Props, "target"> & { target: "new" | LocalExpense; onSubmitted?: () => void }) {
   const editing = target === "new" ? null : target;
 
   // Quién puede aparecer: miembros activos + (al editar) los ya referenciados que ya no están
   const candidates = [...members.map((m) => m.id)];
   if (!candidates.includes(me)) candidates.push(me);
   if (editing) for (const id of [editing.paidBy, ...editing.sharedBy]) if (!candidates.includes(id)) candidates.push(id);
+  candidates.sort((a, b) => compareNames(nameOf(a), nameOf(b)));
   const active = new Set(members.map((m) => m.id)).add(me);
   const label = (id: string) => `${nameOf(id)}${id === me ? " (tú)" : ""}${active.has(id) ? "" : " (ex)"}`;
 
@@ -114,13 +146,12 @@ function ExpenseForm({ target, groupId, me, members, nameOf, onClose, onSaved }:
     };
     if (editing) await updateExpense(editing.id, data);
     else await addExpense(groupId, data);
-    onClose();
+    (onSubmitted ?? onClose)();
     onSaved();
   }
 
   async function remove() {
-    if (!editing || !confirm("¿Eliminar este gasto?")) return;
-    await updateExpense(editing.id, { deleted: true });
+    if (!editing || !(await removeExpense(editing.id))) return;
     onClose();
     onSaved();
   }

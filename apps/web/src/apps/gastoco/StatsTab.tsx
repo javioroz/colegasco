@@ -1,6 +1,7 @@
 import { spendingByCategory, spendingByMember } from "@colegasco/shared";
 import { useMemo, useRef, useState, type PointerEvent as RPointerEvent } from "react";
 import type { LocalExpense, LocalMember } from "../../db";
+import { compareNames } from "../../members";
 import { eur } from "./format";
 
 interface Props {
@@ -33,7 +34,7 @@ export default function StatsTab({ expenses, members, nameOf }: Props) {
     const ids = new Set([...members.map((m) => m.id), ...byMember.keys()]);
     return [...ids]
       .map((id) => ({ id, name: nameOf(id), cents: byMember.get(id) ?? 0 }))
-      .sort((a, b) => b.cents - a.cents || a.name.localeCompare(b.name));
+      .sort((a, b) => b.cents - a.cents || compareNames(a.name, b.name));
   }, [members, byMember, nameOf]);
   const maxPaid = Math.max(1, ...people.map((p) => p.cents));
 

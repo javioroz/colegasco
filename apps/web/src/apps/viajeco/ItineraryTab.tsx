@@ -125,7 +125,7 @@ export default function ItineraryTab({ groupId, trip, ideas, activities, onChang
 
       <AiPlanButton groupId={groupId} trip={trip} ideas={ideas} activities={activities} onChange={onChange} />
 
-      <ActivityModal target={target} groupId={groupId} trip={trip} ideas={ideas} activities={activities} onClose={() => { setTarget(null); onAddClose(); }} onChange={onChange} />
+      <ActivityModal target={target && "activity" in target ? { activity: activities.find((a) => a.id === target.activity.id) ?? target.activity } : target} groupId={groupId} trip={trip} ideas={ideas} activities={activities} onClose={() => { setTarget(null); onAddClose(); }} onChange={onChange} />
     </>
   );
 }

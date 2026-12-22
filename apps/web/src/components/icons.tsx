@@ -15,6 +15,8 @@ export const SettingsIcon = () => (
 );
 export const CloseIcon = () => <Svg><path d="M18 6L6 18M6 6l12 12" /></Svg>;
 export const PencilIcon = () => <Svg><path d="M17 3a2.8 2.8 0 0 1 4 4L7.5 20.5 2 22l1.5-5.5z" /></Svg>;
+export const ArchiveIcon = () => <Svg><path d="M21 8v13H3V8M1 3h22v5H1zM10 12h4" /></Svg>;
+export const UnarchiveIcon = () => <Svg><path d="M21 8v13H3V8M1 3h22v5H1zM12 18v-6M9 15l3-3 3 3" /></Svg>;
 export const EyeIcon = () => <Svg><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z" /><circle cx="12" cy="12" r="3" /></Svg>;
 export const CartIcon = () => <Svg><circle cx="9" cy="21" r="1" /><circle cx="20" cy="21" r="1" /><path d="M1 1h4l2.7 13.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L23 6H6" /></Svg>;
 export const NoteIcon = () => <Svg><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><path d="M14 2v6h6M8 13h8M8 17h8" /></Svg>;

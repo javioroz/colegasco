@@ -1,6 +1,7 @@
 import { pickRaffle, rankMembers, type RaffleMode } from "@colegasco/shared";
 import { useMemo, useState } from "react";
 import Modal from "../../components/Modal";
+import { compareNames } from "../../members";
 import type { LocalFavor, LocalMember } from "../../db";
 import { BackIcon } from "../../components/icons";
 
@@ -28,8 +29,9 @@ export default function RankingTab({ favors, members, me, nameOf }: Props) {
 
   const ranking = useMemo(() => {
     const ids = [...new Set([...members.map((m) => m.id), ...favors.flatMap((f) => f.madeBy)])];
-    return rankMembers(favors, ids);
-  }, [favors, members]);
+    // Con los mismos puntos y favores, por nombre
+    return rankMembers(favors, ids).sort((a, b) => b.score - a.score || b.count - a.count || compareNames(nameOf(a.memberId), nameOf(b.memberId)));
+  }, [favors, members, nameOf]);
   const top = Math.max(1, ...ranking.map((r) => r.score));
   const who = (id: string) => `${nameOf(id)}${id === me ? " (tú)" : ""}`;
 
