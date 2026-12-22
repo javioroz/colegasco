@@ -1,7 +1,13 @@
+import { COUNTER_COLORS, type CounterColor } from "@colegasco/shared";
 import { useState, type FormEvent } from "react";
 import Modal from "../../components/Modal";
 import type { LocalCounter, LocalMember } from "../../db";
 import { addCounter, updateCounter } from "./sync";
+
+const COLOR_NAMES: Record<CounterColor, string> = {
+  default: "Predeterminado", lila: "Lila", indigo: "Índigo", celeste: "Celeste", menta: "Menta",
+  lima: "Lima", ambar: "Ámbar", melocoton: "Melocotón", rosa: "Rosa",
+};
 
 interface Props {
   /** null = cerrado; "new" = contador nuevo; un contador = edición */
@@ -33,6 +39,7 @@ function CounterForm({ target, groupId, me, members, nameOf, onClose, onSaved }:
   const [kind, setKind] = useState<LocalCounter["kind"]>(editing?.kind ?? "single");
   const [picked, setPicked] = useState<string[]>(editing?.members.length ? editing.members : active);
   const [initial, setInitial] = useState(String(editing?.initial ?? 0));
+  const [color, setColor] = useState<CounterColor>(editing?.color ?? "default");
   const [error, setError] = useState("");
 
   const toggle = (id: string) => setPicked((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : candidates.filter((c) => c === id || cur.includes(c))));
@@ -45,7 +52,7 @@ function CounterForm({ target, groupId, me, members, nameOf, onClose, onSaved }:
     if (kind === "members" && picked.length === 0) return setError("Elige al menos a una persona");
     // Todos marcados = "todo el grupo" (lista vacía): quien entre después aparece solo
     const everyone = picked.length === active.length && active.every((id) => picked.includes(id));
-    const data = { title: title.trim(), initial: start, members: kind === "members" && !everyone ? picked : [] };
+    const data = { title: title.trim(), initial: start, color, members: kind === "members" && !everyone ? picked : [] };
     if (editing) await updateCounter(editing.id, data);
     else await addCounter(groupId, { ...data, kind });
     onClose();
@@ -89,6 +96,16 @@ function CounterForm({ target, groupId, me, members, nameOf, onClose, onSaved }:
         <input type="number" step={1} value={initial} onChange={(e) => setInitial(e.target.value)} required />
         <small className="muted">{editing ? "Al cambiarlo, el número actual se desplaza lo mismo." : "Desde dónde se empieza y a dónde se vuelve al reiniciar (p. ej. 20 vidas)."}</small>
       </label>
+
+      <div className="field">
+        <span>Color de la tarjeta</span>
+        <div className="color-picker" role="group" aria-label="Color de la tarjeta">
+          {COUNTER_COLORS.map((c) => (
+            <button key={c} type="button" className={`color-opt${color === c ? " selected" : ""}`} data-color={c}
+              aria-label={COLOR_NAMES[c]} title={COLOR_NAMES[c]} aria-pressed={color === c} onClick={() => setColor(c)} />
+          ))}
+        </div>
+      </div>
 
       {error && <p className="error">{error}</p>}
       <button>{editing ? "Guardar cambios" : "Crear contador"}</button>

@@ -1,20 +1,27 @@
+import { closestCenter, DndContext, KeyboardSensor, PointerSensor, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
+import { restrictToVerticalAxis } from "@dnd-kit/modifiers";
+import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 import { useLiveQuery } from "dexie-react-hooks";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { applyCounterOps, counterLeaders, SINGLE, type CounterValues } from "@colegasco/shared";
 import { ApiError } from "../../api";
 import { AddButton, AppSwitcher } from "../../components/Dock";
-import { MinusIcon, PencilIcon, PlusIcon, ResetIcon } from "../../components/icons";
+import { GripIcon, MinusIcon, PencilIcon, PlusIcon, ResetIcon } from "../../components/icons";
 import SyncButton, { type SyncStatus } from "../../components/SyncButton";
 import { db, type LocalCounter } from "../../db";
 import { refreshMembers, useGroupMembers, useMe } from "../../members";
 import type { GroupContentProps } from "../registry";
+import { positionBetween } from "../viajeco/order";
 import CounterModal from "./CounterModal";
-import { resetCounter, syncCounters, tapCounter } from "./sync";
+import { resetCounter, syncCounters, tapCounter, updateCounter } from "./sync";
 
 /** Con la app abierta se consultan los cambios de los demás cada pocos segundos (p. ej. durante una partida). */
 const POLL_MS = 4000;
 /** Espera tras la última pulsación antes de enviar, para agrupar las seguidas. */
 const TAP_SYNC_MS = 500;
+
+const pos = (c: LocalCounter) => c.position ?? c.createdAt;
 
 /** Número de contadores del grupo, desde datos locales. */
 export function ContadorBadge({ groupId }: { groupId: string }) {
@@ -35,7 +42,7 @@ export default function ContadorContent({ group, onGone }: GroupContentProps) {
         db.counterOps.where("groupId").equals(id).toArray(),
       ]);
       // Lo confirmado por el servidor + lo que aún está pendiente en este dispositivo
-      return list.sort((a, b) => a.createdAt - b.createdAt).map((c) => ({ counter: c, values: applyCounterOps(c, ops) }));
+      return list.sort((a, b) => pos(a) - pos(b) || a.id.localeCompare(b.id)).map((c) => ({ counter: c, values: applyCounterOps(c, ops) }));
     },
     [id],
   );
@@ -73,6 +80,31 @@ export default function ContadorContent({ group, onGone }: GroupContentProps) {
     return () => { clearInterval(timer); window.removeEventListener("online", sync); document.removeEventListener("visibilitychange", poll); };
   }, [sync, quietSync]);
 
+  // Orden optimista al soltar, hasta que IndexedDB emite el cambio (evita un salto visual)
+  const [localOrder, setLocalOrder] = useState<string[] | null>(null);
+  useEffect(() => setLocalOrder(null), [counters]);
+  const ordered = useMemo(() => {
+    if (!counters || !localOrder) return counters ?? [];
+    const idx = new Map(localOrder.map((x, n) => [x, n]));
+    return [...counters].sort((a, b) => (idx.get(a.counter.id) ?? 1e9) - (idx.get(b.counter.id) ?? 1e9));
+  }, [counters, localOrder]);
+
+  const sensors = useSensors(
+    useSensor(PointerSensor),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  );
+
+  function onDragEnd({ active, over }: DragEndEvent) {
+    if (!over || active.id === over.id) return;
+    const from = ordered.findIndex((x) => x.counter.id === active.id);
+    const to = ordered.findIndex((x) => x.counter.id === over.id);
+    if (from < 0 || to < 0) return;
+    const next = arrayMove(ordered, from, to);
+    const before = next[to - 1]?.counter, after = next[to + 1]?.counter;
+    setLocalOrder(next.map((x) => x.counter.id));
+    void updateCounter(String(active.id), { position: positionBetween(before && pos(before), after && pos(after)) }).then(quietSync);
+  }
+
   const tapTimer = useRef<number | undefined>(undefined);
   const flush = useRef(() => {});
   flush.current = () => { if (tapTimer.current !== undefined) { clearTimeout(tapTimer.current); tapTimer.current = undefined; void syncCounters(id).catch(() => {}); } };
@@ -93,21 +125,24 @@ export default function ContadorContent({ group, onGone }: GroupContentProps) {
     <>
       <SyncButton status={status} pending={pending ?? 0} onClick={sync} />
 
-      <ul className="cards">
-        {counters?.map(({ counter: c, values }) => (
-          <li key={c.id} className="counter-card">
-            <div className="counter-head">
-              <h2>{c.title}</h2>
-              <button className="icon-btn" aria-label={`Reiniciar ${c.title}`} title="Reiniciar" onClick={() => void reset(c)}><ResetIcon /></button>
-              <button className="icon-btn" aria-label={`Editar ${c.title}`} title="Editar" onClick={() => setModal(c)}><PencilIcon /></button>
-            </div>
-            {c.kind === "single"
-              ? <Stepper big label={c.title} value={c.initial + (values[SINGLE] ?? 0)} onTap={(d) => void tap(c.id, SINGLE, d)} />
-              : <MemberRows counter={c} values={values} ids={c.members.length ? c.members : members.map((m) => m.id)} me={me} nameOf={nameOf}
-                  onTap={(m, d) => void tap(c.id, m, d)} />}
-          </li>
-        ))}
-      </ul>
+      <DndContext sensors={sensors} collisionDetection={closestCenter} modifiers={[restrictToVerticalAxis]} onDragEnd={onDragEnd}>
+        <SortableContext items={ordered.map((x) => x.counter.id)} strategy={verticalListSortingStrategy}>
+          <ul className="cards">
+            {ordered.map(({ counter: c, values }) => (
+              <CounterCard key={c.id} counter={c} sortable={ordered.length > 1}
+                actions={<>
+                  <button className="icon-btn" aria-label={`Reiniciar ${c.title}`} title="Reiniciar" onClick={() => void reset(c)}><ResetIcon /></button>
+                  <button className="icon-btn" aria-label={`Editar ${c.title}`} title="Editar" onClick={() => setModal(c)}><PencilIcon /></button>
+                </>}>
+                {c.kind === "single"
+                  ? <Stepper big label={c.title} value={c.initial + (values[SINGLE] ?? 0)} onTap={(d) => void tap(c.id, SINGLE, d)} />
+                  : <MemberRows counter={c} values={values} ids={c.members.length ? c.members : members.map((m) => m.id)} me={me} nameOf={nameOf}
+                      onTap={(m, d) => void tap(c.id, m, d)} />}
+              </CounterCard>
+            ))}
+          </ul>
+        </SortableContext>
+      </DndContext>
       {counters?.length === 0 && <p className="muted center">Aún no hay contadores. Pulsa + para crear el primero: rondas, vidas, veces que alguien dice «literal»…</p>}
 
       <div className="dock-spacer" />
@@ -115,6 +150,25 @@ export default function ContadorContent({ group, onGone }: GroupContentProps) {
       <AddButton solo label="Añadir contador" onClick={() => setModal("new")} />
       <CounterModal target={modal} groupId={id} me={me} members={members} nameOf={nameOf} onClose={() => setModal(null)} onSaved={() => void quietSync()} />
     </>
+  );
+}
+
+/** Tarjeta de un contador; se reordena arrastrando el asa. */
+function CounterCard({ counter: c, sortable, actions, children }: {
+  counter: LocalCounter; sortable: boolean; actions: ReactNode; children: ReactNode;
+}) {
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } =
+    useSortable({ id: c.id, disabled: !sortable });
+  return (
+    <li ref={setNodeRef} style={{ transform: CSS.Translate.toString(transform), transition }}
+      className={`counter-card${isDragging ? " dragging" : ""}`} data-color={c.color ?? "default"}>
+      <div className="counter-head">
+        {sortable && <button type="button" ref={setActivatorNodeRef} className="drag-handle" aria-label={`Arrastrar para reordenar ${c.title}`} {...attributes} {...listeners}><GripIcon /></button>}
+        <h2>{c.title}</h2>
+        {actions}
+      </div>
+      {children}
+    </li>
   );
 }
 

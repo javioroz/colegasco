@@ -10,6 +10,10 @@ export const SINGLE = "";
 export const MAX_COUNTER_VALUE = 1_000_000_000;
 const MAX_DELTA = 1_000_000;
 
+/** Colores de tarjeta. "default" = el del tema (blanco en claro, gris oscuro en oscuro). */
+export const COUNTER_COLORS = ["default", "lila", "indigo", "celeste", "menta", "lima", "ambar", "melocoton", "rosa"] as const;
+export type CounterColor = (typeof COUNTER_COLORS)[number];
+
 export const counterSchema = z.object({
   id: z.string().uuid(),
   title: z.string().trim().min(1).max(100),
@@ -22,6 +26,10 @@ export const counterSchema = z.object({
   /** Partida actual: reiniciar es pasar a la siguiente. Solo crece, así que reiniciar dos veces a la vez cuenta como una. */
   round: z.number().int().min(0).max(MAX_COUNTER_VALUE),
   createdAt: z.number().int().nonnegative(),
+  // `color` y `position` opcionales: clientes antiguos (PWA en caché) no los envían y se conservan los del servidor.
+  color: z.enum(COUNTER_COLORS).nullish(),
+  /** Orden manual de las tarjetas. Sin él, se usa `createdAt`. */
+  position: z.number().finite().nullish(),
   deleted: z.boolean(),
   updatedAt: z.number().int().nonnegative(),
 });

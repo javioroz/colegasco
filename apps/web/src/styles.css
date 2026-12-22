@@ -666,3 +666,31 @@ button.danger { background: transparent; color: #dc2626; border: 1px solid curre
 .counter-stepper.big button { width: 64px; height: 64px; }
 .counter-stepper.big button svg { width: 30px; height: 30px; stroke-width: 2.5; }
 .counter-stepper.big output { min-width: 7rem; font-size: 3.5rem; line-height: 1.1; }
+
+.counter-head .drag-handle { margin-left: -.5rem; }
+.counter-card.dragging { position: relative; z-index: 5; box-shadow: 0 6px 18px rgb(0 0 0 / .3); }
+
+/* Colores de tarjeta: pasteles en claro, tonos profundos en oscuro. Sin --card se usa el del tema. */
+.counter-card, .color-opt { background: var(--card, var(--panel)); }
+.counter-card:not([data-color=default]) { --line: color-mix(in srgb, var(--fg) 14%, transparent); --muted: color-mix(in srgb, var(--fg) 65%, transparent); }
+[data-color=lila] { --card: #ede5ff; }
+[data-color=indigo] { --card: #dfe4ff; }
+[data-color=celeste] { --card: #d8effb; }
+[data-color=menta] { --card: #d7f3e7; }
+[data-color=lima] { --card: #e9f4d2; }
+[data-color=ambar] { --card: #fdefc3; }
+[data-color=melocoton] { --card: #ffe3d3; }
+[data-color=rosa] { --card: #fde0ef; }
+@media (prefers-color-scheme: dark) {
+  [data-color=lila] { --card: #322652; }
+  [data-color=indigo] { --card: #232b57; }
+  [data-color=celeste] { --card: #15384a; }
+  [data-color=menta] { --card: #163d31; }
+  [data-color=lima] { --card: #2d3b1b; }
+  [data-color=ambar] { --card: #433514; }
+  [data-color=melocoton] { --card: #482a1d; }
+  [data-color=rosa] { --card: #47203a; }
+}
+.color-picker { display: flex; flex-wrap: wrap; gap: .5rem; }
+.color-opt { width: 44px; height: 44px; padding: 0; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--fg) 25%, transparent); }
+.color-opt.selected { outline: 3px solid var(--accent); outline-offset: 2px; }

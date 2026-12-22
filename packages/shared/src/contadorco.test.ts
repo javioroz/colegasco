@@ -30,3 +30,10 @@ test("el título es obligatorio y el valor inicial, entero", () => {
   assert.ok(!counterSchema.safeParse({ ...c, title: "  " }).success);
   assert.ok(!counterSchema.safeParse({ ...c, initial: 1.5 }).success);
 });
+
+test("color y posición son opcionales, y el color debe ser uno de la lista", () => {
+  const c = { id: C, title: "Vidas", kind: "single", members: [], initial: 0, round: 0, createdAt: 1, deleted: false, updatedAt: 1 };
+  assert.ok(counterSchema.safeParse({ ...c, color: "lila", position: 1.5 }).success);
+  assert.ok(counterSchema.safeParse({ ...c, color: null, position: null }).success);
+  assert.ok(!counterSchema.safeParse({ ...c, color: "#ff0000" }).success);
+});

@@ -60,12 +60,12 @@ async function doSync(groupId: string): Promise<boolean> {
 }
 
 // ---------- Mutaciones locales (offline-first) ----------
-export type CounterInput = Pick<LocalCounter, "title" | "kind" | "members" | "initial">;
+export type CounterInput = Pick<LocalCounter, "title" | "kind" | "members" | "initial" | "color">;
 
 export const addCounter = (groupId: string, c: CounterInput) =>
   db.counters.add({ ...c, id: crypto.randomUUID(), groupId, round: 0, values: {}, createdAt: Date.now(), deleted: false, updatedAt: Date.now(), dirty: 1 });
 
-export const updateCounter = (id: string, patch: Partial<Omit<CounterInput, "kind"> & { deleted: boolean }>) =>
+export const updateCounter = (id: string, patch: Partial<Omit<CounterInput, "kind"> & { position: number; deleted: boolean }>) =>
   db.counters.where("id").equals(id).modify((c) => { Object.assign(c, patch, { updatedAt: Math.max(Date.now(), c.updatedAt + 1), dirty: 1 }); });
 
 /** Vuelve al valor inicial: empieza otra partida. No toca `updatedAt`, para no pisar una edición de otra persona. */
