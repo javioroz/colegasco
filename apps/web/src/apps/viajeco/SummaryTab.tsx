@@ -1,6 +1,7 @@
 import { TASK_LABELS, tripDates, type TaskLabel } from "@colegasco/shared";
 import { useMemo, useState, type FormEvent } from "react";
 import { CalendarIcon } from "../../components/icons";
+import ViewEditModal, { Detail } from "../../components/ViewEditModal";
 import Modal from "../../components/Modal";
 import type { LDoc, LocalMember } from "../../db";
 import ActivityModal from "./ActivityModal";
@@ -65,6 +66,8 @@ function Tasks({ groupId, tripId, tasks, members, nameOf, onChange, adding, onAd
 
   const sorted = [...tasks].sort((a, b) => Number(a.data.done) - Number(b.data.done) || a.data.position - b.data.position || a.id.localeCompare(b.id));
 
+  const current = editing && (tasks.find((t) => t.id === editing.id) ?? editing);
+
   const toggle = (t: LDoc<"task">, done: boolean) => { void patchDoc(t.id, { done }).then(onChange); };
 
   return (
@@ -86,9 +89,15 @@ function Tasks({ groupId, tripId, tasks, members, nameOf, onChange, adding, onAd
         {tasks.length === 0 && <li className="muted">No hay tareas todavía.</li>}
       </ul>
 
-      <Modal open={editing !== null} onClose={() => setEditing(null)} title="Editar tarea">
-        {editing && <TaskForm key={editing.id} task={editing} members={members} nameOf={nameOf} onClose={() => setEditing(null)} onChange={onChange} />}
-      </Modal>
+      {current && (
+        <ViewEditModal key={current.id} viewTitle={current.data.title} editTitle="Editar tarea" onClose={() => setEditing(null)}
+          onDelete={async () => { if (await removeTask(current.id)) { setEditing(null); onChange(); } }}
+          edit={(done) => <TaskForm task={current} members={members} nameOf={nameOf} onClose={() => setEditing(null)} onSubmitted={done} onChange={onChange} />}>
+          <Detail label="Estado">{current.data.done ? "Hecha ✅" : "Pendiente"}</Detail>
+          <Detail label="Responsable">{current.data.assignee ? nameOf(current.data.assignee) : "Sin responsable"}</Detail>
+          <Detail label="Etiqueta">{current.data.label}</Detail>
+        </ViewEditModal>
+      )}
       <Modal open={adding} onClose={onAddClose} title="Nueva tarea">
         <TaskForm groupId={groupId} tripId={tripId} members={members} nameOf={nameOf} onClose={onAddClose} onChange={onChange} />
       </Modal>
@@ -96,8 +105,15 @@ function Tasks({ groupId, tripId, tasks, members, nameOf, onChange, adding, onAd
   );
 }
 
+async function removeTask(id: string) {
+  if (!confirm("¿Eliminar esta tarea?")) return false;
+  await removeDoc(id);
+  return true;
+}
+
 /** Edita una tarea; sin `task` (pero con groupId y tripId) crea una nueva. */
-function TaskForm({ task, groupId, tripId, members, nameOf, onClose, onChange }: {
+function TaskForm({ task, groupId, tripId, members, nameOf, onClose, onChange, onSubmitted }: {
+  onSubmitted?: () => void;
   task?: LDoc<"task">; groupId?: string; tripId?: string; members: LocalMember[]; nameOf: (id: string) => string; onClose: () => void; onChange: () => void;
 }) {
   const [title, setTitle] = useState(task?.data.title ?? "");
@@ -113,11 +129,10 @@ function TaskForm({ task, groupId, tripId, members, nameOf, onClose, onChange }:
         title, done: false, assignee: assignee || null, label: (label || null) as TaskLabel | null, position: Date.now(),
       });
     }
-    onClose(); onChange();
+    (onSubmitted ?? onClose)(); onChange();
   }
   async function remove() {
-    if (!task) return;
-    await removeDoc(task.id);
+    if (!task || !(await removeTask(task.id))) return;
     onClose(); onChange();
   }
   return (
@@ -167,7 +182,7 @@ function Ideas({ groupId, trip, ideas, activities, onChange, adding, onAddClose 
         {ideas.length === 0 && <li className="muted">Guarda aquí restaurantes, planes o lugares que os apetezca visitar.</li>}
       </ul>
 
-      <IdeaModal target={modal} groupId={groupId} tripId={trip.id} onClose={() => { setModal(null); onAddClose(); }} onChange={onChange} />
+      <IdeaModal target={modal && modal !== "new" ? ideas.find((i) => i.id === modal.id) ?? modal : modal} groupId={groupId} tripId={trip.id} onClose={() => { setModal(null); onAddClose(); }} onChange={onChange} />
       <ActivityModal
         target={toItinerary ? { idea: toItinerary } : null} groupId={groupId} trip={trip} ideas={ideas} activities={activities}
         onClose={() => setToItinerary(null)} onChange={onChange}

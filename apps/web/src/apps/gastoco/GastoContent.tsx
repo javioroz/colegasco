@@ -133,7 +133,7 @@ export default function GastoContent({ group, onGone }: GroupContentProps) {
         add={{ label: "Añadir gasto", onClick: () => setModal("new") }}
       />
 
-      <ExpenseModal target={modal} groupId={id} me={me} members={members} nameOf={nameOf} onClose={() => setModal(null)} onSaved={() => { setTab("expenses"); void sync(); }} />
+      <ExpenseModal target={modal && modal !== "new" ? expenses?.find((e) => e.id === modal.id) ?? modal : modal} groupId={id} me={me} members={members} nameOf={nameOf} onClose={() => setModal(null)} onSaved={() => { setTab("expenses"); void sync(); }} />
     </>
   );
 }

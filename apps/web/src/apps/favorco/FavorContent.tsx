@@ -122,7 +122,7 @@ export default function FavorContent({ group, onGone }: GroupContentProps) {
         add={{ label: "Añadir favor", onClick: () => setModal("new") }}
       />
 
-      <FavorModal target={modal} groupId={id} me={me} members={members} nameOf={nameOf} onClose={() => setModal(null)} onSaved={() => { setTab("favors"); void sync(); }} />
+      <FavorModal target={modal && modal !== "new" ? favors?.find((f) => f.id === modal.id) ?? modal : modal} groupId={id} me={me} members={members} nameOf={nameOf} onClose={() => setModal(null)} onSaved={() => { setTab("favors"); void sync(); }} />
     </>
   );
 }

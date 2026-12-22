@@ -1,5 +1,6 @@
 import { tripDates } from "@colegasco/shared";
 import { useState, type FormEvent } from "react";
+import ViewEditModal, { Detail } from "../../components/ViewEditModal";
 import Modal from "../../components/Modal";
 import type { LDoc } from "../../db";
 import { fmtDay } from "./format";
@@ -26,15 +27,34 @@ interface Props {
 }
 
 export default function ActivityModal({ target, onClose, ...rest }: Props) {
-  const title = target && "activity" in target ? "Editar actividad" : "Añadir actividad";
+  if (!target) return null;
+  if ("activity" in target) {
+    const a = target.activity;
+    return (
+      <ViewEditModal key={a.id} viewTitle={a.data.title} editTitle="Editar actividad" onClose={onClose}
+        onDelete={async () => { if (await removeActivity(a.id)) { onClose(); rest.onChange(); } }}
+        edit={(done) => <ActivityForm target={target} onClose={onClose} onSubmitted={done} {...rest} />}>
+        <Detail label="Día">{fmtDay(a.data.day)}</Detail>
+        <Detail label="Hora">{a.data.time}</Detail>
+        <Detail label="Ubicación">{a.data.location}</Detail>
+        <Detail label="Descripción">{a.data.description}</Detail>
+      </ViewEditModal>
+    );
+  }
   return (
-    <Modal open={target !== null} onClose={onClose} title={title}>
-      {target && <ActivityForm key={"activity" in target ? target.activity.id : "idea" in target ? `idea:${target.idea.id}` : `day:${target.day}`} target={target} onClose={onClose} {...rest} />}
+    <Modal open onClose={onClose} title="Añadir actividad">
+      <ActivityForm key={"idea" in target ? `idea:${target.idea.id}` : `day:${target.day}`} target={target} onClose={onClose} {...rest} />
     </Modal>
   );
 }
 
-function ActivityForm({ target, groupId, trip, ideas, activities, onClose, onChange }: Omit<Props, "target"> & { target: ActivityTarget }) {
+async function removeActivity(id: string) {
+  if (!confirm("¿Eliminar esta actividad?")) return false;
+  await removeDoc(id);
+  return true;
+}
+
+function ActivityForm({ target, groupId, trip, ideas, activities, onClose, onChange, onSubmitted }: Omit<Props, "target"> & { target: ActivityTarget; onSubmitted?: () => void }) {
   const editing = "activity" in target ? target.activity : null;
   const fixedIdea = "idea" in target ? target.idea : null;
   const initialDay = editing?.data.day ?? ("day" in target ? target.day : trip.data.startDate);
@@ -71,11 +91,10 @@ function ActivityForm({ target, groupId, trip, ideas, activities, onClose, onCha
     } else {
       await addDoc(groupId, "activity", trip.id, { day, time, title, description, ...place, position, ideaId: null });
     }
-    onClose(); onChange();
+    (onSubmitted ?? onClose)(); onChange();
   }
   async function remove() {
-    if (!editing || !confirm("¿Eliminar esta actividad?")) return;
-    await removeDoc(editing.id);
+    if (!editing || !(await removeActivity(editing.id))) return;
     onClose(); onChange();
   }
 
