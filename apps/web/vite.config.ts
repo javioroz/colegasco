@@ -24,9 +24,11 @@ export default defineConfig({
         ],
       },
       workbox: {
+        importScripts: ["push-sw.js"], // notificaciones push (public/push-sw.js)
         navigateFallbackDenylist: [/^\/api\//],
         // los logos también se guardan para que la app (local-first) se vea igual sin conexión
         globPatterns: ["**/*.{js,css,html,png,ico,webmanifest}"],
+        globIgnores: ["**/node_modules/**/*", "push-sw.js"],
         // las portadas de los viajes (Unsplash) se guardan para verlas sin conexión
         runtimeCaching: [{
           urlPattern: /^https:\/\/images\.unsplash\.com\//,

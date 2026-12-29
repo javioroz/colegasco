@@ -4,6 +4,7 @@ import { useAuth } from "../auth";
 import { UserIcon, InfoIcon } from "./icons";
 import ChangePasswordModal from "./ChangePasswordModal";
 import AboutModal from "./AboutModal";
+import NotificationsModal from "./NotificationsModal";
 import SignupInviteModal from "./SignupInviteModal";
 
 /** Icono de usuario con popover: nombre + cerrar sesión. */
@@ -12,6 +13,7 @@ export default function UserMenu() {
   const [open, setOpen] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
   const [passwordOpen, setPasswordOpen] = useState(false);
+  const [notifyOpen, setNotifyOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -33,6 +35,7 @@ export default function UserMenu() {
         <div className="popover" role="menu">
           <p className="popover-name">{session?.user.username}</p>
           <button onClick={() => { setOpen(false); setInviteOpen(true); }}>Invitar a ColegasCo</button>
+          <button onClick={() => { setOpen(false); setNotifyOpen(true); }}>Notificaciones</button>
           <button onClick={() => { setOpen(false); setPasswordOpen(true); }}>Cambiar contraseña</button>
           <button className="danger" onClick={signOut}>Cerrar sesión</button>
           <button className="about-btn" onClick={() => { setOpen(false); setAboutOpen(true); }}><InfoIcon /> About ColegasCo</button>
@@ -40,6 +43,7 @@ export default function UserMenu() {
         </div>
       )}
       <SignupInviteModal open={inviteOpen} onClose={() => setInviteOpen(false)} />
+      <NotificationsModal open={notifyOpen} onClose={() => setNotifyOpen(false)} />
       <AboutModal open={aboutOpen} onClose={() => setAboutOpen(false)} />
       <ChangePasswordModal open={passwordOpen} onClose={() => setPasswordOpen(false)} />
     </div>
