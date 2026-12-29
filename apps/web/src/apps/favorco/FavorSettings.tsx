@@ -3,13 +3,13 @@ import { useEffect, useState, type FormEvent } from "react";
 import { api } from "../../api";
 
 const PRESETS = [
-  { name: "OpenAI", endpoint: "https://api.openai.com/v1/chat/completions", model: "gpt-4o-mini" },
-  { name: "OpenRouter", endpoint: "https://openrouter.ai/api/v1/chat/completions", model: "openai/gpt-4o-mini" },
+  { name: "OpenAI", endpoint: "https://api.openai.com/v1/chat/completions", model: "gpt-6-luna" },
+  { name: "OpenRouter", endpoint: "https://openrouter.ai/api/v1/chat/completions", model: "openai/gpt-6-luna" },
   { name: "Groq", endpoint: "https://api.groq.com/openai/v1/chat/completions", model: "llama-3.3-70b-versatile" },
   { name: "Mistral", endpoint: "https://api.mistral.ai/v1/chat/completions", model: "mistral-small-latest" },
 ];
 
-/** Sección de los ajustes de un grupo de FavoresCo: la IA que puntúa los favores. */
+/** Sección de los ajustes de un grupo: la IA que puntúa los favores y completa los itinerarios (la incluida o una clave propia). */
 export default function FavorSettings({ groupId, open, isOwner }: { groupId: string; open: boolean; isOwner: boolean }) {
   const [status, setStatus] = useState<LlmConfigStatus | null>(null);
   const [offline, setOffline] = useState(false);
@@ -39,10 +39,40 @@ export default function FavorSettings({ groupId, open, isOwner }: { groupId: str
   }
 
   async function remove() {
-    if (!confirm("¿Quitar la IA de este grupo? Se borrará la clave guardada.")) return;
-    try { await api.deleteLlmConfig(groupId); setStatus((s) => s && { ...s, configured: false }); setApiKey(""); setMsg("IA desactivada"); }
+    if (!confirm(included ? "¿Quitar la clave de este grupo? Se volverá a usar la IA incluida." : "¿Quitar la IA de este grupo? Se borrará la clave guardada.")) return;
+    try {
+      await api.deleteLlmConfig(groupId);
+      setStatus((s) => s && { ...s, ownKey: false, configured: !!s.included, available: s.canStoreKeys || !!s.included });
+      setApiKey(""); setMsg(included ? "Clave quitada" : "IA desactivada");
+    }
     catch { setMsg("Necesitas conexión"); }
   }
+
+  const included = status?.included ?? null;
+  const keyForm = status && isOwner && status.canStoreKeys && (
+    <form onSubmit={save} className="stack">
+      <p className="muted" style={{ margin: 0 }}><small>
+        Tu clave API (compatible con OpenAI) se guarda <strong>cifrada en el servidor</strong> y no se envía a ningún otro dispositivo.
+      </small></p>
+      <label className="field">
+        <span>Proveedor</span>
+        <select value={PRESETS.find((p) => p.endpoint === endpoint)?.name ?? "Otro"}
+          onChange={(e) => { const p = PRESETS.find((x) => x.name === e.target.value); if (p) { setEndpoint(p.endpoint); setModel(p.model); } }}>
+          {PRESETS.map((p) => <option key={p.name}>{p.name}</option>)}
+          <option>Otro</option>
+        </select>
+      </label>
+      <label className="field"><span>Endpoint</span><input value={endpoint} onChange={(e) => setEndpoint(e.target.value)} required maxLength={300} inputMode="url" /></label>
+      <label className="field"><span>Modelo</span><input value={model} onChange={(e) => setModel(e.target.value)} required maxLength={100} /></label>
+      <label className="field">
+        <span>Clave de la API</span>
+        <input type="password" value={apiKey} onChange={(e) => setApiKey(e.target.value)} autoComplete="off" spellCheck={false}
+          placeholder={status.ownKey ? "•••••••• (guardada; déjalo vacío para conservarla)" : "sk-…"} required={!status.ownKey} />
+      </label>
+      <button disabled={saving}>{saving ? "Guardando…" : status.ownKey ? "Guardar cambios" : included ? "Usar mi clave" : "Activar IA"}</button>
+      {status.ownKey && <button type="button" className="danger" onClick={remove}>{included ? "Quitar mi clave" : "Quitar la IA"}</button>}
+    </form>
+  );
 
   return (
     <section>
@@ -50,42 +80,34 @@ export default function FavorSettings({ groupId, open, isOwner }: { groupId: str
       {offline && <p className="muted">No se pudo cargar (¿sin conexión?).</p>}
       {!offline && !status && <p className="muted">Cargando…</p>}
 
-      {status && !status.available && <p className="error">El servidor no tiene activada la puntuación con IA (falta SECRETS_KEY).</p>}
+      {status && !status.available && <p className="error">El servidor no tiene activadas las funciones con IA (falta SECRETS_KEY).</p>}
 
-      {status && !isOwner && (
+      {status && <p className="muted" style={{ margin: 0 }}><small>
+        En FavoresCo: pide a la IA que puntúe un favor.<br />
+        En ViajesCo: pide a la IA que auto-complete el itinerario y sugiera ideas para tu viaje.
+      </small></p>}
+
+      {included && !status?.ownKey && (
         <p className="muted">
-          {status.configured ? `Activada · modelo ${status.model}.` : "No configurada."}{" "}
+          IA incluida: no hay que configurar nada.<br />
+          <small>
+            Este mes: {included.favors.used} de {included.favors.limit} favores y {included.plans.used} de {included.plans.limit} itinerarios.<br />
+            Al usarla se envía a {included.provider} el favor, el nombre del grupo, quién lo hizo y sus últimos favores, o el itinerario del viaje.
+          </small>
+        </p>
+      )}
+
+      {status && !isOwner && !(included && !status.ownKey) && (
+        <p className="muted">
+          {status.ownKey ? `Activada · modelo ${status.model}.` : "No configurada."}{" "}
           El administrador del grupo (su creador) es quien tiene que configurar la IA.
         </p>
       )}
 
-      {status && isOwner && status.available && (
-        <form onSubmit={save} className="stack">
-          <p className="muted" style={{ margin: 0 }}><small>
-            Tu clave API (compatible con OpenAI) se guarda <strong>cifrada en el servidor</strong> y no se envía a ningún otro dispositivo.<br />
-            En FavoresCo: pide a tu IA que puntúe un favor.<br />
-            En ViajesCo: pide a tu IA que auto-complete el itinerario y sugiera ideas para tu viaje.
-          </small></p>
-          <label className="field">
-            <span>Proveedor</span>
-            <select value={PRESETS.find((p) => p.endpoint === endpoint)?.name ?? "Otro"}
-              onChange={(e) => { const p = PRESETS.find((x) => x.name === e.target.value); if (p) { setEndpoint(p.endpoint); setModel(p.model); } }}>
-              {PRESETS.map((p) => <option key={p.name}>{p.name}</option>)}
-              <option>Otro</option>
-            </select>
-          </label>
-          <label className="field"><span>Endpoint</span><input value={endpoint} onChange={(e) => setEndpoint(e.target.value)} required maxLength={300} inputMode="url" /></label>
-          <label className="field"><span>Modelo</span><input value={model} onChange={(e) => setModel(e.target.value)} required maxLength={100} /></label>
-          <label className="field">
-            <span>Clave de la API</span>
-            <input type="password" value={apiKey} onChange={(e) => setApiKey(e.target.value)} autoComplete="off" spellCheck={false}
-              placeholder={status.configured ? "•••••••• (guardada; déjalo vacío para conservarla)" : "sk-…"} required={!status.configured} />
-          </label>
-          <button disabled={saving}>{saving ? "Guardando…" : status.configured ? "Guardar cambios" : "Activar IA"}</button>
-          {status.configured && <button type="button" className="danger" onClick={remove}>Quitar la IA</button>}
-          {msg && <p className={msg === "Guardado" || msg === "IA desactivada" ? "muted" : "error"}>{msg}</p>}
-        </form>
-      )}
+      {keyForm && (included && !status?.ownKey
+        ? <details><summary>Opciones avanzadas: usar mi propia clave</summary>{keyForm}</details>
+        : keyForm)}
+      {msg && <p className={["Guardado", "IA desactivada", "Clave quitada"].includes(msg) ? "muted" : "error"}>{msg}</p>}
     </section>
   );
 }

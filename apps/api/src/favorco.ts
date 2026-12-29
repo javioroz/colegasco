@@ -4,11 +4,12 @@ import {
   DEFAULT_LLM_ENDPOINT, DEFAULT_LLM_MODEL, evaluateFavorSchema, favorSyncRequestSchema, llmConfigSchema,
   type Favor, type FavorEvaluation, type FavorSyncResponse, type LlmConfigStatus,
 } from "@colegasco/shared";
+import { includedAiStatus, withGroupAi } from "./ai.js";
 import { bearer, requireMember } from "./auth.js";
 import { pool } from "./db.js";
-import { evaluateFavor, LlmError } from "./llm.js";
+import { evaluateFavor } from "./llm.js";
 import { assertSafeUrl, isPublicAddress, ALLOW_PRIVATE, UnsafeUrlError } from "./netguard.js";
-import { decryptSecret, encryptSecret, secretsAvailable } from "./secrets.js";
+import { encryptSecret, secretsAvailable } from "./secrets.js";
 import dns from "node:dns/promises";
 
 const idParam = z.object({ id: z.string().uuid() });
@@ -69,15 +70,21 @@ export async function favorcoRoutes(app: FastifyInstance) {
   });
 
   // ---------- Configuración de la IA del grupo (la clave nunca sale del servidor) ----------
+  async function aiStatus(id: string): Promise<LlmConfigStatus> {
+    const own = (await pool.query("SELECT endpoint, model FROM group_llm WHERE group_id = $1", [id])).rows[0];
+    const canStoreKeys = secretsAvailable(), included = await includedAiStatus(id);
+    return {
+      configured: !!own || !!included, available: own ? canStoreKeys : canStoreKeys || !!included,
+      endpoint: own?.endpoint ?? DEFAULT_LLM_ENDPOINT, model: own?.model ?? DEFAULT_LLM_MODEL,
+      ownKey: !!own, canStoreKeys, included,
+    };
+  }
+
   app.get("/groups/:id/llm", async (req, reply) => {
     const { id } = idParam.parse(req.params);
     if (!(await requireMember(req, reply, id))) return;
     if (!(await ensureFavorGroup(id, reply))) return;
-    const { rows } = await pool.query("SELECT endpoint, model FROM group_llm WHERE group_id = $1", [id]);
-    const res: LlmConfigStatus = {
-      configured: !!rows[0], endpoint: rows[0]?.endpoint ?? DEFAULT_LLM_ENDPOINT, model: rows[0]?.model ?? DEFAULT_LLM_MODEL, available: secretsAvailable(),
-    };
-    return res;
+    return aiStatus(id);
   });
 
   app.put("/groups/:id/llm", async (req, reply) => {
@@ -112,8 +119,7 @@ export async function favorcoRoutes(app: FastifyInstance) {
     } else {
       await pool.query("UPDATE group_llm SET endpoint=$2, model=$3, updated_by=$4, updated_at=now() WHERE group_id=$1", [id, cfg.endpoint, cfg.model, req.user.id]);
     }
-    const res: LlmConfigStatus = { configured: true, endpoint: cfg.endpoint, model: cfg.model, available: true };
-    return res;
+    return aiStatus(id);
   });
 
   app.delete("/groups/:id/llm", async (req, reply) => {
@@ -125,7 +131,7 @@ export async function favorcoRoutes(app: FastifyInstance) {
   });
 
   // ---------- Puntuar un favor con la IA ----------
-  // Límite por sesión: cada llamada gasta la cuota de la API del creador del grupo.
+  // Límite por sesión: cada llamada gasta la cuota de quien pone la clave (el creador del grupo o el servidor).
   app.post("/groups/:id/favors/evaluate", {
     config: { rateLimit: { max: 30, timeWindow: "1 hour", keyGenerator: (req: import("fastify").FastifyRequest) => bearer(req) ?? req.ip } },
   }, async (req, reply) => {
@@ -134,11 +140,6 @@ export async function favorcoRoutes(app: FastifyInstance) {
     if (!(await requireMember(req, reply, id))) return;
     const group = await ensureFavorGroup(id, reply);
     if (!group) return;
-
-    const cfgRow = (await pool.query("SELECT endpoint, model, api_key_enc FROM group_llm WHERE group_id = $1", [id])).rows[0];
-    if (!cfgRow) return reply.code(400).send({ error: "Este grupo no tiene la IA configurada" });
-    const apiKey = decryptSecret(cfgRow.api_key_enc);
-    if (!apiKey) return reply.code(400).send({ error: "No se pudo descifrar la clave de la IA. El creador debe volver a guardarla." });
 
     // Solo miembros actuales: no se envían al proveedor nombres de personas ajenas al grupo
     const members = (await pool.query("SELECT id, name AS username FROM memberships WHERE group_id = $1", [id])).rows as { id: string; username: string }[];
@@ -152,16 +153,13 @@ export async function favorcoRoutes(app: FastifyInstance) {
     const nicks = (await pool.query(
       "SELECT DISTINCT nickname FROM favors WHERE group_id=$1 AND made_by && $2::uuid[] AND nickname <> '' AND NOT deleted LIMIT 5", [id, input.madeBy])).rows.map((r) => r.nickname as string);
 
-    try {
-      const out: FavorEvaluation = await evaluateFavor({ endpoint: cfgRow.endpoint, model: cfgRow.model, apiKey }, {
-        groupName: group.name, makerNames: input.madeBy.map((m) => name.get(m)!), memberCount: members.length,
-        description: input.description, date: input.date, history, totalScore: total, previousNicknames: nicks,
-      });
-      // Un mote es de una persona: si el favor es de varias, no se asigna ninguno
-      return single ? out : { ...out, nickname: "" };
-    } catch (e) {
-      if (e instanceof LlmError) return reply.code(502).send({ error: e.message });
-      throw e;
-    }
+    const res = await withGroupAi(id, "favor", req.log, (cfg) => evaluateFavor(cfg, {
+      groupName: group.name, makerNames: input.madeBy.map((m) => name.get(m)!), memberCount: members.length,
+      description: input.description, date: input.date, history, totalScore: total, previousNicknames: nicks,
+    }));
+    if (!res.ok) return reply.code(res.status).send({ error: res.error });
+    // Un mote es de una persona: si el favor es de varias, no se asigna ninguno
+    const out: FavorEvaluation = single ? res.value : { ...res.value, nickname: "" };
+    return out;
   });
 }

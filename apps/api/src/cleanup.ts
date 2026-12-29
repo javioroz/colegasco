@@ -30,6 +30,7 @@ const RULES: Rule[] = [
   tombstone("counters", "c", "contadores borrados"),
   // Ids de pulsaciones ya sumadas: solo sirven para no contar dos veces un reintento.
   { name: "pulsaciones de contadores antiguas", table: "counter_ops o", where: `o.created_at < now() - make_interval(days => ${TOMBSTONE_DAYS})` },
+  { name: "usos de la IA incluida de hace más de un año", table: "ai_usage a", where: "a.month < now() - interval '13 months'" },
   tombstone("trip_docs", "d", "documentos de viajes borrados"),
   { name: "invitaciones de grupo caducadas", table: "invites i", where: "i.expires_at < now() - interval '7 days'" },
   { name: "invitaciones de plataforma sin usar y caducadas", table: "signup_invites s", where: "s.used_at IS NULL AND s.expires_at < now() - interval '30 days'" },

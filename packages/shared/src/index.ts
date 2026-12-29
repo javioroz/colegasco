@@ -246,7 +246,7 @@ export interface FavorSyncResponse {
 
 // ---------- FavoresCo: puntuación con IA (configuración por grupo, guardada en el servidor) ----------
 export const DEFAULT_LLM_ENDPOINT = "https://api.openai.com/v1/chat/completions";
-export const DEFAULT_LLM_MODEL = "gpt-4o-mini";
+export const DEFAULT_LLM_MODEL = "gpt-6-luna";
 
 export const llmConfigSchema = z.object({
   /** API compatible con OpenAI (chat/completions) */
@@ -256,12 +256,31 @@ export const llmConfigSchema = z.object({
   apiKey: z.string().trim().min(8).max(500).optional(),
 });
 export type LlmConfigInput = z.infer<typeof llmConfigSchema>;
+/** Para qué se usa la IA incluida (cada cosa tiene su tope mensual). */
+export type AiKind = "favor" | "plan";
+export interface AiQuota { used: number; limit: number }
+/** IA incluida en el servidor: la usan los grupos sin clave propia. */
+export interface IncludedAiStatus {
+  provider: string;
+  model: string;
+  /** Usos de este mes */
+  favors: AiQuota;
+  plans: AiQuota;
+}
 export interface LlmConfigStatus {
+  /** El grupo puede usar la IA: con su clave o con la incluida */
   configured: boolean;
+  /** Endpoint y modelo de la clave propia (o los propuestos por defecto si no hay) */
   endpoint: string;
   model: string;
-  /** false si el servidor no tiene SECRETS_KEY (no puede guardar claves) */
+  /** false si el servidor no puede ofrecer ninguna IA a este grupo */
   available: boolean;
+  /** El grupo tiene su propia clave (tiene prioridad sobre la incluida) */
+  ownKey: boolean;
+  /** false si el servidor no tiene SECRETS_KEY (no puede guardar claves) */
+  canStoreKeys: boolean;
+  /** null = este servidor no incluye IA */
+  included: IncludedAiStatus | null;
 }
 
 export const evaluateFavorSchema = z.object({

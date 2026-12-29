@@ -218,6 +218,9 @@ function AiPlanButton({ groupId, trip, ideas, activities, onChange }: {
     );
   }
 
+  const included = llm.ownKey ? null : llm.included ?? null; // IA incluida, con tope mensual
+  const spent = !!included && included.plans.used >= included.plans.limit;
+
   async function run() {
     setBusy(true); setMsg(null);
     try {
@@ -247,7 +250,8 @@ function AiPlanButton({ groupId, trip, ideas, activities, onChange }: {
 
   return (
     <div className="ai-plan">
-      <button type="button" onClick={() => void run()} disabled={busy}>{busy ? "🤖 Planificando… (puede tardar un minuto)" : "🤖 Auto-completar itinerario con IA"}</button>
+      <button type="button" onClick={() => void run()} disabled={busy || spent}>{busy ? "🤖 Planificando… (puede tardar un minuto)" : "🤖 Auto-completar itinerario con IA"}</button>
+      {included && <p className="muted"><small>{spent ? "El grupo ya ha usado toda la IA incluida de este mes." : `Se envía el itinerario del viaje a ${included.provider}.`}</small></p>}
       {msg && <p className={msg.error ? "error" : "muted"} role={msg.error ? "alert" : "status"}><small>{msg.text}</small></p>}
     </div>
   );

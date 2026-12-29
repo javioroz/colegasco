@@ -70,14 +70,28 @@ La versión de la app (formato `AA.MM.NN`: año y mes del commit y un consecutiv
 - La puntuación es **manual** (deslizador) o la pone una **IA**, que además escribe un comentario y le asigna un mote a quien hizo el favor (solo si lo hizo una persona).
 - **Ranking**: suma de puntos por persona; el sorteo reparte la próxima tarea con probabilidad **inversa** a los puntos (`packages/shared/src/favorco.ts`, con tests).
 
-### Puntuación con IA
+### Funciones con IA
 
-El **creador del grupo** la configura en *Ajustes → Puntuación con IA* (endpoint, modelo y clave de una API **compatible con OpenAI**: OpenAI, OpenRouter, Groq, Mistral…).
+Sirven para puntuar favores y para auto-completar itinerarios en ViajesCo. Hay dos formas de tenerlas:
 
-- La clave se guarda **cifrada** (AES-256-GCM) en la base de datos y **nunca se envía a ningún cliente**: la llamada al LLM la hace el servidor.
+**IA incluida** (recomendada: los grupos no configuran nada). Se activa con una clave en el `.env` del servidor, que paga quien lo administra:
+
+| Variable | Qué es |
+|---|---|
+| `AI_API_KEY` | Clave de OpenAI o de Anthropic. Vacía = sin IA incluida. |
+| `AI_PROVIDER` | `openai` (por defecto) o `anthropic` (Claude). |
+| `AI_MODEL` | Opcional. Por defecto `gpt-6-luna` o `claude-haiku-5-5`. |
+| `AI_MONTHLY_FAVORS`, `AI_MONTHLY_PLANS` | Tope de usos de **cada grupo** al mes (por defecto 200 favores y 20 itinerarios; `0` lo desactiva). Los intentos fallidos no cuentan. |
+
+Después de cambiar el `.env`: `dc up -d`. Pon también un límite de gasto en la cuenta del proveedor: el tope es por grupo, no global.
+Los errores de clave, modelo o cuota se ven en `dc logs api` («IA incluida: error del proveedor»).
+
+**Clave propia** (avanzado, tiene prioridad sobre la incluida y no tiene tope mensual). El **creador del grupo** la configura en *Ajustes → Funciones con IA* (endpoint, modelo y clave de una API **compatible con OpenAI**: OpenAI, OpenRouter, Groq, Mistral…).
+
+- La clave de un grupo se guarda **cifrada** (AES-256-GCM) en la base de datos y **nunca se envía a ningún cliente**: la llamada al LLM la hace el servidor.
   Requiere `SECRETS_KEY` en el `.env` del servidor (`openssl rand -hex 32`). **Guárdala**: si cambia, hay que volver a introducir las claves.
-- Al puntuar se envía a tu proveedor la descripción del favor, el nombre del grupo y los **nombres de usuario** de las personas implicadas (y los últimos favores de quien lo hizo, para el mote).
-- Cada sesión puede puntuar como máximo 30 favores por hora (la cuota de la API es del creador del grupo).
+- Al puntuar se envía al proveedor la descripción del favor, el nombre del grupo y los **nombres de usuario** de las personas implicadas (y los últimos favores de quien lo hizo, para el mote).
+- Cada sesión puede puntuar como máximo 30 favores por hora (la cuota es de quien pone la clave).
 - **Protección SSRF**: como el endpoint lo elige un usuario, el servidor solo conecta por **HTTPS al puerto 443 de direcciones públicas**; rechaza IPs internas, localhost y redirecciones, y lo comprueba sobre la IP real de la conexión (a prueba de DNS rebinding).
   Si quieres usar un modelo **local** (p. ej. Ollama en tu red) pon `LLM_ALLOW_PRIVATE=1` en la API: **desactiva esa protección**, úsalo solo si sabes lo que haces.
 - Un favor puntuado por IA solo se vuelve a evaluar si cambias la descripción o quién lo hizo.
@@ -91,7 +105,7 @@ El **creador del grupo** la configura en *Ajustes → Puntuación con IA* (endpo
 - **Portada con foto**: al crear un viaje la app busca en Unsplash una foto con su nombre y la usa de portada (se puede cambiar en los ajustes del viaje).
   Necesita `UNSPLASH_ACCESS_KEY` en el `.env` (clave gratuita en https://unsplash.com/developers; la cuenta de demostración permite 50 búsquedas/hora, por eso el servidor guarda
   en caché cada búsqueda 6 h y limita 30/h por sesión). Sin clave todo funciona, solo que no hay fotos. Las fotos se enlazan desde `images.unsplash.com` con atribución al autor, como exigen sus condiciones.
-- **Auto-completar itinerario con IA**: si el grupo tiene la IA configurada (la misma de FavoresCo), la pestaña Itinerario muestra un botón al final. El servidor envía al LLM el itinerario actual
+- **Auto-completar itinerario con IA**: si el grupo tiene IA (la incluida o su propia clave, la misma de FavoresCo), la pestaña Itinerario muestra un botón al final. El servidor envía al LLM el itinerario actual
   (mismo JSON que la exportación, sin coordenadas; el nombre, la descripción y los títulos de los días indican el destino de cada día) y añade las actividades e ideas nuevas que proponga, más un título corto para los días que no tengan. Las coordenadas que devuelve el modelo son aproximadas. Máx. 10 usos por hora y sesión.
 - Los **adjuntos** (PDF o imagen, máx. 5 MB, 5 por reserva) se suben al servidor (`trip_files`, en Postgres) y solo los ven los miembros del grupo. Subirlos requiere conexión.
 
@@ -273,4 +287,4 @@ Si el VPS se pierde: instala Docker, clona el repo, copia el `.env` desde `env.b
 
 ## Pendiente / ideas
 
-- FavoresCo: soportar APIs que no sean compatibles con OpenAI (p. ej. Anthropic), y un historial de qué se envió a la IA.
+- FavoresCo: soportar claves propias de APIs que no sean compatibles con OpenAI (p. ej. Anthropic; la IA incluida ya la admite), y un historial de qué se envió a la IA.
