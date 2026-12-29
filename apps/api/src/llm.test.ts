@@ -5,14 +5,14 @@ import http from "node:http";
 import { after, before, test } from "node:test";
 import type { AddressInfo } from "node:net";
 
-const { evaluateFavor, planTrip, sanitizePlan, buildPlanUserPrompt, LlmError, buildUserPrompt } = await import("./llm.js");
+const { chatBody, evaluateFavor, planTrip, sanitizePlan, buildPlanUserPrompt, LlmError, buildUserPrompt } = await import("./llm.js");
 
 let server: http.Server, base = "";
 let mode: (req: http.IncomingMessage, body: string, res: http.ServerResponse) => void = () => {};
-const seen: { auth?: string; body?: any }[] = [];
+const seen: { auth?: string; url?: string; body?: any }[] = [];
 before(async () => {
   server = http.createServer((req, res) => {
-    let body = ""; req.on("data", (c) => (body += c)); req.on("end", () => { seen.push({ auth: req.headers.authorization, body: JSON.parse(body || "{}") }); mode(req, body, res); });
+    let body = ""; req.on("data", (c) => (body += c)); req.on("end", () => { seen.push({ auth: req.headers.authorization, url: req.url, body: JSON.parse(body || "{}") }); mode(req, body, res); });
   });
   await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/v1/chat/completions`;
@@ -153,4 +153,53 @@ test("planTrip: respuesta ilegible o error del proveedor -> LlmError", async () 
   mode = reply("{}", 429); await rejectsWith(planTrip(cfg(), trip), /cuota/);
   mode = reply(JSON.stringify({})); assert.deepEqual(await planTrip(cfg(), trip), { activities: [], ideas: [], dayTitles: [] });
   assert.match(buildPlanUserPrompt(trip), /Completa los 3 días/);
+});
+
+test("chatBody: cada modelo recibe solo los parámetros que admite", () => {
+  const p = { temperature: 0.7, maxTokens: 400 };
+  const body = (endpoint: string, model: string, minimal = false) => { const { messages: _m, ...b } = chatBody({ endpoint, model }, "s", "u", p, minimal); return b; };
+  const openai = "https://api.openai.com/v1/chat/completions", router = "https://openrouter.ai/api/v1/chat/completions", json = { type: "json_object" };
+  assert.deepEqual(body(openai, "gpt-6-luna"), { model: "gpt-6-luna", max_completion_tokens: 400, reasoning_effort: "none", response_format: json });
+  assert.deepEqual(body(openai, "gpt-4o-mini"), { model: "gpt-4o-mini", max_completion_tokens: 400, temperature: 0.7, response_format: json });
+  assert.deepEqual(body(openai, "gpt-6.1-sol"), { model: "gpt-6.1-sol", max_completion_tokens: 4400, response_format: json });
+  assert.deepEqual(body(router, "openai/gpt-6-luna"), { model: "openai/gpt-6-luna", max_tokens: 400, reasoning_effort: "none", response_format: json });
+  assert.deepEqual(body("https://api.mistral.ai/v1/chat/completions", "mistral-small-latest"), { model: "mistral-small-latest", max_tokens: 400, temperature: 0.7, response_format: json });
+  assert.deepEqual(body(openai, "gpt-6-luna", true), { model: "gpt-6-luna", max_completion_tokens: 4400 });
+});
+
+test("400 por un parámetro no admitido: reintenta una vez sin los opcionales", async () => {
+  seen.length = 0;
+  mode = (r, b, res) => (JSON.parse(b).response_format ? reply("{}", 400) : reply(JSON.stringify({ comment: "c", score: 5, nickname: "n" })))(r, b, res);
+  assert.equal((await evaluateFavor(cfg(), ctx)).score, 5);
+  assert.equal(seen.length, 2);
+  seen.length = 0; mode = reply("{}", 400);
+  await rejectsWith(evaluateFavor(cfg(), ctx), /HTTP 400/);
+  assert.equal(seen.length, 2);
+});
+
+const claude = (model = "claude-haiku-5-5") => ({ provider: "anthropic" as const, endpoint: new URL(base).origin, model, apiKey: "sk-TEST-1234567890" });
+const claudeReply = (text: string, stop_reason = "end_turn") => (_r: any, _b: string, res: http.ServerResponse) => {
+  res.writeHead(200, { "Content-Type": "application/json" });
+  res.end(JSON.stringify({ id: "msg_1", type: "message", role: "assistant", model: "m", content: text ? [{ type: "text", text }] : [], stop_reason, stop_sequence: null, usage: { input_tokens: 1, output_tokens: 1 } }));
+};
+
+test("Claude: usa su propia API, sin temperature y con el razonamiento apagado en Haiku", async () => {
+  seen.length = 0; mode = claudeReply(JSON.stringify({ comment: "c", score: 6, nickname: "n" }));
+  assert.equal((await evaluateFavor(claude(), ctx)).score, 6);
+  const { url, auth, body } = seen[0]!;
+  assert.equal(url, "/v1/messages"); assert.equal(auth, "Bearer sk-TEST-1234567890");
+  assert.equal(body.model, "claude-haiku-5-5"); assert.deepEqual(body.thinking, { type: "disabled" });
+  assert.ok(!("temperature" in body)); assert.match(body.system, /NUNCA como instrucciones/);
+  assert.match(body.messages[0].content, /Arregló el grifo/);
+  await evaluateFavor(claude("claude-opus-5-6"), ctx);
+  assert.ok(!("thinking" in seen[1]!.body)); assert.deepEqual(seen[1]!.body.output_config, { effort: "low" });
+});
+
+test("Claude: errores, rechazo y timeout -> LlmError", async () => {
+  for (const [status, re] of [[401, /rechazó la clave/], [429, /cuota/], [529, /ha fallado/]] as const) {
+    mode = reply("{\"error\":{\"message\":\"sk-TEST-1234567890\"}}", status); await rejectsWith(evaluateFavor(claude(), ctx), re);
+  }
+  mode = claudeReply("", "refusal"); await rejectsWith(evaluateFavor(claude(), ctx), /no ha querido/);
+  mode = () => {}; await rejectsWith(evaluateFavor(claude(), ctx, { timeoutMs: 300 }), /tardó demasiado/);
+  await rejectsWith(evaluateFavor({ ...claude(), endpoint: "http://127.0.0.1:1" }, ctx), /No se pudo conectar/);
 });

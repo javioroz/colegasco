@@ -1,6 +1,7 @@
 import rateLimit from "@fastify/rate-limit";
 import Fastify from "fastify";
 import { ZodError } from "zod";
+import { includedAiWarning } from "./ai.js";
 import { runCleanup } from "./cleanup.js";
 import { migrate } from "./db.js";
 import { initPush } from "./notifications.js";
@@ -32,6 +33,8 @@ app.register(routes, { prefix: "/api" });
 
 await migrate();
 await initPush();
+const aiWarning = includedAiWarning();
+if (aiWarning) app.log.warn(aiWarning);
 
 // Limpieza periódica de datos obsoletos (ver cleanup.ts)
 const sweep = async () => {
