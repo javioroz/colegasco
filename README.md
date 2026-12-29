@@ -86,7 +86,7 @@ Sirven para puntuar favores y para auto-completar itinerarios en ViajesCo. Hay d
 Después de cambiar el `.env`: `dc up -d`. Pon también un límite de gasto en la cuenta del proveedor: el tope es por grupo, no global.
 Los errores de clave, modelo o cuota se ven en `dc logs api` («IA incluida: error del proveedor»).
 
-**Clave propia** (avanzado, tiene prioridad sobre la incluida y no tiene tope mensual). El **creador del grupo** la configura en *Ajustes → Funciones con IA* (endpoint, modelo y clave de una API **compatible con OpenAI**: OpenAI, OpenRouter, Groq, Mistral…).
+**Clave propia** (opcional; por defecto está marcada la IA de ColegasCo). Tiene prioridad sobre la incluida y no tiene tope mensual; al volver a la de ColegasCo se borra. El **creador del grupo** la configura en *Ajustes → Funciones con IA → Mi propia clave API* (endpoint, modelo y clave de una API **compatible con OpenAI**: OpenAI, OpenRouter, Groq, Mistral…).
 
 - La clave de un grupo se guarda **cifrada** (AES-256-GCM) en la base de datos y **nunca se envía a ningún cliente**: la llamada al LLM la hace el servidor.
   Requiere `SECRETS_KEY` en el `.env` del servidor (`openssl rand -hex 32`). **Guárdala**: si cambia, hay que volver a introducir las claves.

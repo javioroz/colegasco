@@ -18,12 +18,14 @@ export default function FavorSettings({ groupId, open, isOwner }: { groupId: str
   const [apiKey, setApiKey] = useState("");
   const [msg, setMsg] = useState("");
   const [saving, setSaving] = useState(false);
+  // Opción marcada: la IA de ColegasCo (por defecto) o una clave propia. Elegir la clave propia solo cuenta al guardarla.
+  const [wantsOwn, setWantsOwn] = useState(false);
 
   useEffect(() => {
     if (!open) return;
     setMsg(""); setOffline(false);
     api.llmConfig(groupId)
-      .then((s) => { setStatus(s); setEndpoint(s.endpoint); setModel(s.model); })
+      .then((s) => { setStatus(s); setEndpoint(s.endpoint); setModel(s.model); setWantsOwn(s.ownKey); })
       .catch(() => setOffline(true));
   }, [open, groupId]);
 
@@ -39,16 +41,23 @@ export default function FavorSettings({ groupId, open, isOwner }: { groupId: str
   }
 
   async function remove() {
-    if (!confirm(included ? "¿Quitar la clave de este grupo? Se volverá a usar la IA incluida." : "¿Quitar la IA de este grupo? Se borrará la clave guardada.")) return;
+    if (!confirm(included ? "¿Usar la IA de ColegasCo? Se borrará la clave guardada de este grupo." : "¿Quitar la IA de este grupo? Se borrará la clave guardada.")) return;
     try {
       await api.deleteLlmConfig(groupId);
       setStatus((s) => s && { ...s, ownKey: false, configured: !!s.included, available: s.canStoreKeys || !!s.included });
-      setApiKey(""); setMsg(included ? "Clave quitada" : "IA desactivada");
+      setApiKey(""); setWantsOwn(false); setMsg(included ? "Ahora se usa la IA de ColegasCo" : "IA desactivada");
     }
     catch { setMsg("Necesitas conexión"); }
   }
 
   const included = status?.included ?? null;
+
+  function choose(own: boolean) {
+    setMsg("");
+    if (!own && status?.ownKey) void remove(); // pide confirmación: borra la clave guardada
+    else setWantsOwn(own);
+  }
+
   const keyForm = status && isOwner && status.canStoreKeys && (
     <form onSubmit={save} className="stack">
       <p className="muted" style={{ margin: 0 }}><small>
@@ -70,7 +79,7 @@ export default function FavorSettings({ groupId, open, isOwner }: { groupId: str
           placeholder={status.ownKey ? "•••••••• (guardada; déjalo vacío para conservarla)" : "sk-…"} required={!status.ownKey} />
       </label>
       <button disabled={saving}>{saving ? "Guardando…" : status.ownKey ? "Guardar cambios" : included ? "Usar mi clave" : "Activar IA"}</button>
-      {status.ownKey && <button type="button" className="danger" onClick={remove}>{included ? "Quitar mi clave" : "Quitar la IA"}</button>}
+      {status.ownKey && !included && <button type="button" className="danger" onClick={remove}>Quitar la IA</button>}
     </form>
   );
 
@@ -87,9 +96,22 @@ export default function FavorSettings({ groupId, open, isOwner }: { groupId: str
         En ViajesCo: pide a la IA que auto-complete el itinerario y sugiera ideas para tu viaje.
       </small></p>}
 
-      {included && !status?.ownKey && (
+      {included && status && isOwner && (status.canStoreKeys || status.ownKey) && (
+        <ul className="check-list" role="radiogroup" aria-label="Qué IA usa el grupo">
+          <li><label>
+            <input type="radio" name="group-ai" checked={!wantsOwn} onChange={() => choose(false)} />
+            <span>IA de ColegasCo (gratis)<br /><small className="muted">Predeterminada. No hay que configurar nada.</small></span>
+          </label></li>
+          <li><label>
+            <input type="radio" name="group-ai" checked={wantsOwn} onChange={() => choose(true)} />
+            <span>Mi propia clave API<br /><small className="muted">Sin tope mensual. La pagas tú a tu proveedor.</small></span>
+          </label></li>
+        </ul>
+      )}
+
+      {included && !status?.ownKey && !wantsOwn && (
         <p className="muted">
-          IA incluida: no hay que configurar nada.<br />
+          {!isOwner && <>Este grupo usa la IA de ColegasCo (gratis).<br /></>}
           <small>
             Este mes: {included.favors.used} de {included.favors.limit} favores y {included.plans.used} de {included.plans.limit} itinerarios.<br />
             Al usarla se envía a {included.provider} el favor, el nombre del grupo, quién lo hizo y sus últimos favores, o el itinerario del viaje.
@@ -104,10 +126,9 @@ export default function FavorSettings({ groupId, open, isOwner }: { groupId: str
         </p>
       )}
 
-      {keyForm && (included && !status?.ownKey
-        ? <details><summary>Opciones avanzadas: usar mi propia clave</summary>{keyForm}</details>
-        : keyForm)}
-      {msg && <p className={["Guardado", "IA desactivada", "Clave quitada"].includes(msg) ? "muted" : "error"}>{msg}</p>}
+      {included && wantsOwn && !status?.ownKey && <p className="muted"><small>Hasta que guardes tu clave, el grupo sigue usando la IA de ColegasCo.</small></p>}
+      {(!included || wantsOwn) && keyForm}
+      {msg && <p className={["Guardado", "IA desactivada", "Ahora se usa la IA de ColegasCo"].includes(msg) ? "muted" : "error"}>{msg}</p>}
     </section>
   );
 }
