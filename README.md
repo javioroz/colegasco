@@ -105,6 +105,18 @@ El **creador del grupo** la configura en *Ajustes → Puntuación con IA* (endpo
 - Con la app abierta se consultan los cambios de los demás cada 4 segundos.
 - La lógica está en `packages/shared/src/contadorco.ts` con tests.
 
+## Notificaciones
+
+- Cuando alguien añade un **gasto**, un **favor** o algo a la **compra**, el resto del grupo recibe una notificación push, aunque tenga la app cerrada. Editar, marcar o borrar no avisa.
+- Cada persona las activa en cada dispositivo desde el menú de usuario → *Notificaciones*, donde también elige de qué quiere recibir avisos (vale para toda su cuenta). Los grupos archivados no avisan.
+- **iPhone/iPad**: solo funcionan con la app instalada en la pantalla de inicio (iOS 16.4 o posterior).
+- Lo que una persona añade seguido se junta en un único aviso: se envía cuando pasan 20 s sin añadir nada más a la compra (5 s en gastos y favores).
+- Usa Web Push. No hay que configurar nada: la API crea sus claves VAPID la primera vez que arranca y las guarda en la base de datos (`push_vapid`).
+  **No borres esa fila**: los dispositivos dejarían de recibir avisos hasta volver a abrir la app. El servidor necesita salida HTTPS a los servicios push de Google, Mozilla, Apple y Microsoft; el contenido viaja cifrado de extremo a extremo.
+- Las suscripciones cuelgan de la sesión: al cerrarla, caducar o cambiar la contraseña, ese dispositivo deja de recibir avisos.
+- Con `npm run dev` no hay service worker; para probarlas: `npm run build && npm run preview -w @colegasco/web`.
+- Código: `apps/api/src/notifications.ts`, textos en `apps/api/src/notifyText.ts` (con tests) y `apps/web/public/push-sw.js`.
+
 ## Cuentas: registro solo por invitación
 
 No se puede crear una cuenta sin un código de invitación. Hay dos tipos, ambos válidos al registrarse:

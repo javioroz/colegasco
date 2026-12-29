@@ -23,6 +23,7 @@ import { bearer, createSession, destroySession, hashPassword, requireMember, req
 import { newInviteCode } from "./codes.js";
 import { contadorcoRoutes } from "./contadorco.js";
 import { favorcoRoutes } from "./favorco.js";
+import { notificationRoutes, notifyAdded } from "./notifications.js";
 import { notascoRoutes } from "./notasco.js";
 import { viajecoRoutes } from "./viajeco.js";
 import { privatePasswordRoutes, publicPasswordRoutes } from "./passwords.js";
@@ -121,6 +122,7 @@ export async function routes(app: FastifyInstance) {
     await priv.register(privatePasswordRoutes); // cambiar contraseña / restablecer la de un miembro
     await priv.register(viajecoRoutes); // ViajesCo: viajes + adjuntos
     await priv.register(contadorcoRoutes); // ContadoresCo: contadores compartidos
+    await priv.register(notificationRoutes); // notificaciones push
 
     priv.get("/me", async (req) => req.user);
 
@@ -362,18 +364,21 @@ export async function routes(app: FastifyInstance) {
         // y ningún cliente se salta cambios con un cursor.
         await client.query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", [id]);
 
+        const added: string[] = []; // nuevos de verdad (no ediciones ni reintentos): se avisa de ellos al grupo
         for (const c of changes) {
           // LWW: solo gana si es más reciente. Un item no puede cambiar de grupo.
-          await client.query(
+          const { rows: saved } = await client.query(
             `INSERT INTO items (id, group_id, name, quantity, checked, deleted, updated_at, position)
              VALUES ($1,$2,$3,$4,$5,$6,$7, COALESCE($8::float8, $7::bigint::float8))
              ON CONFLICT (id) DO UPDATE SET
                name = EXCLUDED.name, quantity = EXCLUDED.quantity, checked = EXCLUDED.checked,
                deleted = EXCLUDED.deleted, updated_at = EXCLUDED.updated_at,
                position = COALESCE($8::float8, items.position), seq = nextval('items_seq'), changed_at = now()
-             WHERE items.group_id = EXCLUDED.group_id AND items.updated_at < EXCLUDED.updated_at`,
+             WHERE items.group_id = EXCLUDED.group_id AND items.updated_at < EXCLUDED.updated_at
+             RETURNING (xmax = 0) AS created`,
             [c.id, id, c.name, c.quantity, c.checked, c.deleted, c.updatedAt, c.position ?? null],
           );
+          if (saved[0]?.created && !c.deleted && !c.checked) added.push(c.id);
         }
 
         // Cambios nuevos + versión ganadora de lo enviado (para que el cliente limpie su estado "sucio")
@@ -383,6 +388,7 @@ export async function routes(app: FastifyInstance) {
           [id, since, changes.map((c) => c.id)],
         );
         await client.query("COMMIT");
+        notifyAdded(req.log, "cestaco", id, req.user.id, added);
 
         const cursor = rows.reduce((m, r) => Math.max(m, r.seq as number), since);
         const items: Item[] = rows.map(({ seq: _seq, ...item }) => item);
@@ -407,18 +413,21 @@ export async function routes(app: FastifyInstance) {
         await client.query("BEGIN");
         await client.query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", [`expenses:${id}`]);
 
+        const added: string[] = []; // nuevos de verdad (no ediciones ni reintentos): se avisa de ellos al grupo
         for (const c of changes) {
           // LWW: solo gana si es más reciente. Un gasto no puede cambiar de grupo ni de fecha de creación.
-          await client.query(
+          const { rows: saved } = await client.query(
             `INSERT INTO expenses (id, group_id, description, amount_cents, paid_by, shared_by, category, date, created_at, deleted, updated_at, split, shares)
              VALUES ($1,$2,$3,$4,$5,$6::uuid[],$7,$8,$9,$10,$11,$12,$13::jsonb)
              ON CONFLICT (id) DO UPDATE SET
                description = EXCLUDED.description, amount_cents = EXCLUDED.amount_cents, paid_by = EXCLUDED.paid_by,
                shared_by = EXCLUDED.shared_by, split = EXCLUDED.split, shares = EXCLUDED.shares, category = EXCLUDED.category, date = EXCLUDED.date,
                deleted = EXCLUDED.deleted, updated_at = EXCLUDED.updated_at, seq = nextval('expenses_seq'), changed_at = now()
-             WHERE expenses.group_id = EXCLUDED.group_id AND expenses.updated_at < EXCLUDED.updated_at`,
+             WHERE expenses.group_id = EXCLUDED.group_id AND expenses.updated_at < EXCLUDED.updated_at
+             RETURNING (xmax = 0) AS created`,
             [c.id, id, c.description, c.amountCents, c.paidBy, c.sharedBy, c.category, c.date, c.createdAt, c.deleted, c.updatedAt, c.split, JSON.stringify(c.shares)],
           );
+          if (saved[0]?.created && !c.deleted) added.push(c.id);
         }
 
         const { rows } = await client.query(
@@ -428,6 +437,7 @@ export async function routes(app: FastifyInstance) {
           [id, since, changes.map((c) => c.id)],
         );
         await client.query("COMMIT");
+        notifyAdded(req.log, "gastoco", id, req.user.id, added);
 
         const cursor = rows.reduce((m, r) => Math.max(m, r.seq as number), since);
         const items: Expense[] = rows.map(({ seq: _seq, ...e }) => e);

@@ -3,6 +3,7 @@ import Fastify from "fastify";
 import { ZodError } from "zod";
 import { runCleanup } from "./cleanup.js";
 import { migrate } from "./db.js";
+import { initPush } from "./notifications.js";
 import { routes } from "./routes.js";
 
 // trustProxy: la API solo es accesible a través de Caddy, que fija X-Forwarded-For con la IP real del cliente.
@@ -30,6 +31,7 @@ app.get("/api/health", async () => ({ ok: true }));
 app.register(routes, { prefix: "/api" });
 
 await migrate();
+await initPush();
 
 // Limpieza periódica de datos obsoletos (ver cleanup.ts)
 const sweep = async () => {

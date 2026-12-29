@@ -4,7 +4,7 @@ import https from "node:https";
 import net from "node:net";
 
 /**
- * Salida HTTP segura hacia servidores que elige el usuario (el endpoint del LLM de un grupo).
+ * Salida HTTP segura hacia servidores que elige el usuario (el endpoint del LLM de un grupo, el servicio push de su navegador).
  * Sin estas barreras sería un SSRF: cualquier miembro podría hacer que el servidor consulte la red interna
  * (base de datos, API, metadatos del proveedor cloud…). Se exige HTTPS en el puerto 443, se rechazan IPs privadas
  * y la comprobación se hace sobre la IP REAL a la que se conecta (a prueba de DNS rebinding). No se siguen redirecciones.
@@ -69,8 +69,8 @@ function guardedLookup(hostname: string, options: dns.LookupOptions, callback: (
 
 export interface SafeResponse { status: number; text: string }
 
-/** POST seguro (JSON). Rechaza redirecciones, limita el tiempo y el tamaño de la respuesta. */
-export function safePost(rawUrl: string, headers: Record<string, string>, body: string, opts: { timeoutMs?: number; maxBytes?: number } = {}): Promise<SafeResponse> {
+/** POST seguro. Rechaza redirecciones, limita el tiempo y el tamaño de la respuesta. */
+export function safePost(rawUrl: string, headers: Record<string, string>, body: string | Buffer, opts: { timeoutMs?: number; maxBytes?: number } = {}): Promise<SafeResponse> {
   const { timeoutMs = 25_000, maxBytes = 256 * 1024 } = opts;
   const u = assertSafeUrl(rawUrl);
   const lib = u.protocol === "https:" ? https : http;

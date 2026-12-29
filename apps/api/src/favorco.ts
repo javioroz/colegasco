@@ -7,6 +7,7 @@ import {
 import { bearer, requireMember } from "./auth.js";
 import { pool } from "./db.js";
 import { evaluateFavor, LlmError } from "./llm.js";
+import { notifyAdded } from "./notifications.js";
 import { assertSafeUrl, isPublicAddress, ALLOW_PRIVATE, UnsafeUrlError } from "./netguard.js";
 import { decryptSecret, encryptSecret, secretsAvailable } from "./secrets.js";
 import dns from "node:dns/promises";
@@ -36,18 +37,21 @@ export async function favorcoRoutes(app: FastifyInstance) {
     try {
       await client.query("BEGIN");
       await client.query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", [`favors:${id}`]);
+      const added: string[] = []; // nuevos de verdad (no ediciones ni reintentos): se avisa de ellos al grupo
       for (const c of changes) {
         // LWW: solo gana si es más reciente. Un favor no puede cambiar de grupo.
-        await client.query(
+        const { rows: saved } = await client.query(
           `INSERT INTO favors (id, group_id, description, made_by, date, score, ai, ai_comment, nickname, created_at, deleted, updated_at)
            VALUES ($1,$2,$3,$4::uuid[],$5,$6,$7,$8,$9,$10,$11,$12)
            ON CONFLICT (id) DO UPDATE SET
              description = EXCLUDED.description, made_by = EXCLUDED.made_by, date = EXCLUDED.date,
              score = EXCLUDED.score, ai = EXCLUDED.ai, ai_comment = EXCLUDED.ai_comment, nickname = EXCLUDED.nickname,
              deleted = EXCLUDED.deleted, updated_at = EXCLUDED.updated_at, seq = nextval('favors_seq'), changed_at = now()
-           WHERE favors.group_id = EXCLUDED.group_id AND favors.updated_at < EXCLUDED.updated_at`,
+           WHERE favors.group_id = EXCLUDED.group_id AND favors.updated_at < EXCLUDED.updated_at
+           RETURNING (xmax = 0) AS created`,
           [c.id, id, c.description, c.madeBy, c.date, c.score, c.ai, c.aiComment, c.nickname, c.createdAt, c.deleted, c.updatedAt],
         );
+        if (saved[0]?.created && !c.deleted) added.push(c.id);
       }
       const { rows } = await client.query(
         `SELECT id, description, made_by AS "madeBy", date, score, ai, ai_comment AS "aiComment", nickname,
@@ -56,6 +60,7 @@ export async function favorcoRoutes(app: FastifyInstance) {
         [id, since, changes.map((c) => c.id)],
       );
       await client.query("COMMIT");
+      notifyAdded(req.log, "favorco", id, req.user.id, added);
       const cursor = rows.reduce((m, r) => Math.max(m, r.seq as number), since);
       const items: Favor[] = rows.map(({ seq: _seq, ...f }) => f);
       const res: FavorSyncResponse = { items, cursor };

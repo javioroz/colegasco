@@ -21,7 +21,7 @@ export interface ExpenseLike {
  */
 export const SETTLEMENT_CATEGORY = "💵";
 const LEGACY_SETTLEMENT_CATEGORY = "🔁"; // usada brevemente antes; se sigue reconociendo
-const isSettlement = (e: { category?: string }) => e.category === SETTLEMENT_CATEGORY || e.category === LEGACY_SETTLEMENT_CATEGORY;
+export const isSettlement = (e: { category?: string }) => e.category === SETTLEMENT_CATEGORY || e.category === LEGACY_SETTLEMENT_CATEGORY;
 
 export interface Transfer {
   from: string; // quien paga

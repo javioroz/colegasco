@@ -1,5 +1,5 @@
 import type {
-  AppId, Attachment, ChangePasswordInput, PasswordResetLink, ResetPasswordInput, TripExport, TripPhoto, TripPlan, TripSyncRequest, TripSyncResponse, AuthResponse, CounterSyncRequest, CounterSyncResponse, CreateGroupInput, InvitePreview, JoinGroupInput, Credentials, EvaluateFavorInput, ExpenseSyncRequest, ExpenseSyncResponse, FavorEvaluation, FavorSyncRequest, FavorSyncResponse, Group, NoteSyncRequest, NoteSyncResponse, Invite, LlmConfigInput, LlmConfigStatus, Member, RegisterInput, SignupInvite, SyncRequest, SyncResponse,
+  AppId, Attachment, ChangePasswordInput, PasswordResetLink, ResetPasswordInput, TripExport, TripPhoto, TripPlan, TripSyncRequest, TripSyncResponse, AuthResponse, CounterSyncRequest, CounterSyncResponse, CreateGroupInput, InvitePreview, JoinGroupInput, Credentials, EvaluateFavorInput, ExpenseSyncRequest, ExpenseSyncResponse, FavorEvaluation, FavorSyncRequest, FavorSyncResponse, Group, NoteSyncRequest, NoteSyncResponse, Invite, LlmConfigInput, LlmConfigStatus, Member, NotificationPrefs, PushSubscriptionInput, RegisterInput, SignupInvite, SyncRequest, SyncResponse,
 } from "@colegasco/shared";
 
 const TOKEN_KEY = "colegasco:session";
@@ -64,6 +64,11 @@ export const api = {
   createSignupInvite: () => request<SignupInvite>("POST", "/signup-invites"),
   login: (c: Credentials) => request<AuthResponse>("POST", "/auth/login", c),
   logout: () => request<{ ok: true }>("POST", "/auth/logout"),
+  pushKey: () => request<{ publicKey: string }>("GET", "/push/key"),
+  savePush: (s: PushSubscriptionInput) => request<{ ok: true }>("PUT", "/me/push", s),
+  deletePush: () => request<{ ok: true }>("DELETE", "/me/push"),
+  notificationPrefs: () => request<NotificationPrefs>("GET", "/me/notifications"),
+  saveNotificationPrefs: (p: NotificationPrefs) => request<NotificationPrefs>("PUT", "/me/notifications", p),
   groups: () => request<Group[]>("GET", "/groups"),
   orderGroups: (ids: string[]) => request<{ ok: true }>("PUT", "/me/groups-order", { ids }),
   archiveGroup: (id: string, archived: boolean) => request<{ ok: true }>("PUT", `/groups/${id}/archived`, { archived }),
