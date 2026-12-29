@@ -1,7 +1,14 @@
+import Anthropic from "@anthropic-ai/sdk";
 import { MAX_DAY_TITLE, MAX_PLAN_ACTIVITIES, MAX_PLAN_IDEAS, type FavorEvaluation, type TripExport, type TripPlan } from "@colegasco/shared";
 import { safePost } from "./netguard.js";
 
-export interface LlmConfig { endpoint: string; model: string; apiKey: string }
+export interface LlmConfig {
+  /** Por defecto, una API compatible con OpenAI. */
+  provider?: "openai" | "anthropic";
+  endpoint: string;
+  model: string;
+  apiKey: string;
+}
 
 export interface FavorContext {
   groupName: string;
@@ -17,7 +24,10 @@ export interface FavorContext {
 }
 
 /** Error con un mensaje apto para mostrar al usuario (nunca incluye la respuesta cruda del proveedor). */
-export class LlmError extends Error {}
+export class LlmError extends Error {
+  /** `status`: código HTTP del proveedor, si el fallo fue suyo. */
+  constructor(message: string, readonly status?: number) { super(message); }
+}
 
 const SYSTEM_PROMPT = `Eres el juez sarcástico e ingenioso de un grupo de amigos que usa ColegasCo para llevar la cuenta de los favores que se hacen.
 Tu trabajo es, para el favor que se te describe:
@@ -72,24 +82,47 @@ function parseJson(content: string): unknown {
   }
 }
 
-/** Llamada a una API compatible con OpenAI que devuelve un JSON. Los errores son LlmError (mensajes aptos para el usuario). */
-async function chatJson(cfg: LlmConfig, system: string, user: string, params: { temperature: number; maxTokens: number }, opts: { timeoutMs?: number; maxBytes?: number }): Promise<unknown> {
-  let res;
-  try {
-    res = await safePost(cfg.endpoint, { "Content-Type": "application/json", Authorization: `Bearer ${cfg.apiKey}` }, JSON.stringify({
-      model: cfg.model,
-      messages: [{ role: "system", content: system }, { role: "user", content: user }],
-      temperature: params.temperature,
-      max_tokens: params.maxTokens,
-      response_format: { type: "json_object" },
-    }), opts);
-  } catch (e) {
-    const m = e instanceof Error ? e.message : "";
-    if (m.includes("timeout")) throw new LlmError("La API de IA tardó demasiado en responder.");
-    if (m.includes("IP interna") || m.includes("internas") || m.includes("https")) throw new LlmError("La dirección de la API de IA no está permitida.");
-    throw new LlmError("No se pudo conectar con la API de IA.");
-  }
-  if (res.status < 200 || res.status >= 300) throw new LlmError(httpMessage(res.status));
+interface ChatParams { temperature: number; maxTokens: number }
+interface CallOpts { timeoutMs?: number; maxBytes?: number }
+
+/** Margen para los modelos que razonan antes de responder: lo que piensan también cuenta en el límite de salida. */
+const REASONING_MARGIN = 4000;
+
+/** Cuerpo de la petición. Los modelos nuevos de OpenAI no admiten los mismos parámetros que los antiguos. */
+export function chatBody(cfg: Pick<LlmConfig, "endpoint" | "model">, system: string, user: string, params: ChatParams, minimal = false): Record<string, unknown> {
+  const base = { model: cfg.model, messages: [{ role: "system", content: system }, { role: "user", content: user }] };
+  const openai = new URL(cfg.endpoint).hostname === "api.openai.com";
+  const name = cfg.model.replace(/^openai\//, "");
+  const luna = name === "gpt-6-luna";
+  // Modelos de OpenAI que no son los clásicos (gpt-3.5, gpt-4…): razonan y rechazan `temperature`
+  const reasoning = (openai || cfg.model.startsWith("openai/")) && !/^(gpt-3|gpt-4|chatgpt-4)/.test(name);
+  // `minimal`: reintento sin nada opcional; sin poder apagar el razonamiento hace falta margen
+  const cap = params.maxTokens + (minimal || (reasoning && !luna) ? REASONING_MARGIN : 0);
+  const limit = openai ? { max_completion_tokens: cap } : { max_tokens: cap };
+  if (minimal) return { ...base, ...limit };
+  return {
+    ...base, ...limit,
+    ...(luna ? { reasoning_effort: "none" } : reasoning ? {} : { temperature: params.temperature }),
+    response_format: { type: "json_object" },
+  };
+}
+
+/** Texto de la respuesta de una API compatible con OpenAI. */
+async function chatOpenAi(cfg: LlmConfig, system: string, user: string, params: ChatParams, opts: CallOpts): Promise<string> {
+  const post = async (minimal: boolean) => {
+    try {
+      return await safePost(cfg.endpoint, { "Content-Type": "application/json", Authorization: `Bearer ${cfg.apiKey}` }, JSON.stringify(chatBody(cfg, system, user, params, minimal)), opts);
+    } catch (e) {
+      const m = e instanceof Error ? e.message : "";
+      if (m.includes("timeout")) throw new LlmError("La API de IA tardó demasiado en responder.");
+      if (m.includes("IP interna") || m.includes("internas") || m.includes("https")) throw new LlmError("La dirección de la API de IA no está permitida.");
+      throw new LlmError("No se pudo conectar con la API de IA.");
+    }
+  };
+  let res = await post(false);
+  // 400: lo normal es que el modelo no admita algún parámetro opcional. El prompt ya pide JSON, así que se reintenta sin ellos.
+  if (res.status === 400) res = await post(true);
+  if (res.status < 200 || res.status >= 300) throw new LlmError(httpMessage(res.status), res.status);
 
   let content: unknown;
   try {
@@ -97,6 +130,35 @@ async function chatJson(cfg: LlmConfig, system: string, user: string, params: { 
     content = data.choices?.[0]?.message?.content ?? data.result;
   } catch { /* se trata abajo */ }
   if (typeof content !== "string") throw new LlmError("La API de IA devolvió un formato inesperado.");
+  return content;
+}
+
+/** Texto de la respuesta de Claude (API propia de Anthropic). Solo para la IA incluida: la dirección no la elige ningún usuario. */
+async function chatClaude(cfg: LlmConfig, system: string, user: string, params: ChatParams, opts: CallOpts): Promise<string> {
+  const client = new Anthropic({ apiKey: cfg.apiKey, authToken: null, baseURL: cfg.endpoint, maxRetries: 0, timeout: opts.timeoutMs ?? 25_000 });
+  const haiku = cfg.model === "claude-haiku-5-5"; // permite apagar el razonamiento; en otros modelos se deja al mínimo
+  let msg: Anthropic.Message;
+  try {
+    msg = await client.messages.create({
+      model: cfg.model,
+      max_tokens: Math.ceil(params.maxTokens * 1.5) + (haiku ? 0 : REASONING_MARGIN), // su tokenizador cuenta más tokens por texto
+      system,
+      messages: [{ role: "user", content: user }],
+      ...(haiku ? { thinking: { type: "disabled" as const } } : { output_config: { effort: "low" as const } }),
+    });
+  } catch (e) {
+    if (e instanceof Anthropic.APIConnectionTimeoutError) throw new LlmError("La API de IA tardó demasiado en responder.");
+    if (e instanceof Anthropic.APIConnectionError) throw new LlmError("No se pudo conectar con la API de IA.");
+    if (e instanceof Anthropic.APIError && e.status) throw new LlmError(httpMessage(e.status), e.status);
+    throw new LlmError("La API de IA devolvió un formato inesperado.");
+  }
+  if (msg.stop_reason === "refusal") throw new LlmError("La IA no ha querido responder a esta petición. Prueba a cambiar el texto.");
+  return msg.content.map((b) => (b.type === "text" ? b.text : "")).join("");
+}
+
+/** Pide a la IA un JSON. Los errores son LlmError (mensajes aptos para el usuario). */
+async function chatJson(cfg: LlmConfig, system: string, user: string, params: ChatParams, opts: CallOpts): Promise<unknown> {
+  const content = await (cfg.provider === "anthropic" ? chatClaude : chatOpenAi)(cfg, system, user, params, opts);
   try { return parseJson(content); } catch { throw new LlmError("La IA devolvió una respuesta que no se pudo interpretar. Inténtalo de nuevo."); }
 }
 

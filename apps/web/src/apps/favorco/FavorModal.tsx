@@ -83,10 +83,15 @@ function FavorForm({ target, groupId, me, members, nameOf, onClose, onSaved, onS
       .catch(() => setLlm("offline"));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [groupId]);
-  const aiReady = llm !== null && llm !== "offline" && llm.configured;
+  // IA incluida: nadie del grupo la ha configurado, así que se dice qué se envía; y si se agota el tope, se puntúa a mano
+  const included = llm !== null && llm !== "offline" && !llm.ownKey ? llm.included ?? null : null;
+  const spent = !!included && included.favors.used >= included.favors.limit;
   const aiHint = llm === null ? "Comprobando…" : llm === "offline" ? "Sin conexión: no se puede puntuar con IA ahora."
     : !llm.available ? "El servidor no tiene activada la puntuación con IA."
-    : !llm.configured ? "El creador del grupo debe configurar la IA en Ajustes." : "";
+    : !llm.configured ? "El creador del grupo debe configurar la IA en Ajustes."
+    : spent ? "El grupo ya ha usado toda la IA incluida de este mes."
+    : included ? `Se envían a ${included.provider} este favor, el nombre del grupo, quién lo hizo y sus últimos favores.` : "";
+  const aiReady = llm !== null && llm !== "offline" && llm.configured && !spent;
 
   const toggleMaker = (id: string) => setMakers((cur) =>
     cur.includes(id) ? (cur.length > 1 ? cur.filter((x) => x !== id) : cur) : candidates.filter((c) => c === id || cur.includes(c)));

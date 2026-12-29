@@ -19,6 +19,12 @@ services:
       DOMAIN: ${DOMAIN}   # solo para mostrar el enlace en `npm run invite`
       SECRETS_KEY: ${SECRETS_KEY}   # cifra las claves de API de los grupos (FavoresCo)
       UNSPLASH_ACCESS_KEY: ${UNSPLASH_ACCESS_KEY:-}   # fotos de portada de ViajesCo (opcional)
+      # IA incluida para todos los grupos (opcional; ver README)
+      AI_PROVIDER: ${AI_PROVIDER:-}
+      AI_API_KEY: ${AI_API_KEY:-}
+      AI_MODEL: ${AI_MODEL:-}
+      AI_MONTHLY_FAVORS: ${AI_MONTHLY_FAVORS:-}
+      AI_MONTHLY_PLANS: ${AI_MONTHLY_PLANS:-}
   web:
     build: { context: .., dockerfile: deploy/Dockerfile.web }
     restart: unless-stopped
