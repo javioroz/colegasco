@@ -20,6 +20,6 @@ coperoco.com, www.coperoco.com {
 
 # Calendario personal (CalDAV). Radicale corre aparte, en ~/radicale del VPS, unido a la red colegasco_default.
 # Si no está arrancado, solo falla este subdominio.
-calendario.{$DOMAIN} {
+calendar.{$DOMAIN} {
 	reverse_proxy radicale:5232
 }
