@@ -17,3 +17,6 @@
 coperoco.com, www.coperoco.com {
 	redir https://{$DOMAIN}{uri} permanent
 }
+
+# Sitios adicionales propios de cada servidor (no versionados): deploy/caddy.d/*.caddy
+import /etc/caddy/private/*.caddy
