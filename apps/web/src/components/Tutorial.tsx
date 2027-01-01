@@ -19,7 +19,7 @@ const STEPS: Step[] = [
   { title: "Elige una app", color: "#0136a3", img: panel,
     text: "Dentro de cada grupo encontrarás sus apps. Toca la que necesites; con el botón de abajo cambias de app o de grupo, y el lápiz añade o quita apps." },
   { title: "NotasCo", color: "#2ECC71", img: notas, logo: logos.cestaco,
-    text: "La lista de la compra compartida: marca lo que ya has cogido, arrastra para ordenar y mira en «Notas» los apuntes del grupo." },
+    text: "Listas compartidas para el súper, la frutería o las tareas: abre una, marca lo que ya está hecho y arrastra para ordenar. Mira en «Notas» los apuntes del grupo." },
   { title: "GastosCo", color: "#F5B041", img: gastos, logo: logos.gastoco,
     text: "Apunta quién pagó qué y entre quiénes se reparte. En «Saldos» ves quién debe a quién y cómo saldarlo con los mínimos pagos." },
   { title: "FavoresCo", color: "#FF6B6B", img: favores, logo: logos.favorco,

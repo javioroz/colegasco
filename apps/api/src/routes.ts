@@ -24,7 +24,7 @@ import { newInviteCode } from "./codes.js";
 import { contadorcoRoutes } from "./contadorco.js";
 import { favorcoRoutes } from "./favorco.js";
 import { notificationRoutes, notifyAdded } from "./notifications.js";
-import { notascoRoutes } from "./notasco.js";
+import { ensureLists, notascoRoutes } from "./notasco.js";
 import { viajecoRoutes } from "./viajeco.js";
 import { privatePasswordRoutes, publicPasswordRoutes } from "./passwords.js";
 import { pool } from "./db.js";
@@ -117,7 +117,7 @@ export async function routes(app: FastifyInstance) {
 
   app.register(async (priv) => {
     priv.addHook("preHandler", requireUser);
-    await priv.register(notascoRoutes); // NotasCo: notas markdown
+    await priv.register(notascoRoutes); // NotasCo: listas y notas markdown
     await priv.register(favorcoRoutes); // FavoresCo: favores + configuración de IA
     await priv.register(privatePasswordRoutes); // cambiar contraseña / restablecer la de un miembro
     await priv.register(viajecoRoutes); // ViajesCo: viajes + adjuntos
@@ -364,26 +364,30 @@ export async function routes(app: FastifyInstance) {
         // y ningún cliente se salta cambios con un cursor.
         await client.query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", [id]);
 
+        const usedLists = new Set<string>(); // listas con algo pendiente nuevo o modificado
         const added: string[] = []; // nuevos de verdad (no ediciones ni reintentos): se avisa de ellos al grupo
         for (const c of changes) {
           // LWW: solo gana si es más reciente. Un item no puede cambiar de grupo.
           const { rows: saved } = await client.query(
-            `INSERT INTO items (id, group_id, name, quantity, checked, deleted, updated_at, position)
-             VALUES ($1,$2,$3,$4,$5,$6,$7, COALESCE($8::float8, $7::bigint::float8))
+            `INSERT INTO items (id, group_id, name, quantity, checked, deleted, updated_at, position, list_id)
+             VALUES ($1,$2,$3,$4,$5,$6,$7, COALESCE($8::float8, $7::bigint::float8), COALESCE($9::uuid, $2::uuid))
              ON CONFLICT (id) DO UPDATE SET
                name = EXCLUDED.name, quantity = EXCLUDED.quantity, checked = EXCLUDED.checked,
                deleted = EXCLUDED.deleted, updated_at = EXCLUDED.updated_at,
-               position = COALESCE($8::float8, items.position), seq = nextval('items_seq'), changed_at = now()
+               position = COALESCE($8::float8, items.position), list_id = COALESCE($9::uuid, items.list_id), seq = nextval('items_seq'), changed_at = now()
              WHERE items.group_id = EXCLUDED.group_id AND items.updated_at < EXCLUDED.updated_at
-             RETURNING (xmax = 0) AS created`,
-            [c.id, id, c.name, c.quantity, c.checked, c.deleted, c.updatedAt, c.position ?? null],
+             RETURNING (xmax = 0) AS created, list_id AS "listId"`,
+            [c.id, id, c.name, c.quantity, c.checked, c.deleted, c.updatedAt, c.position ?? null, c.listId ?? null],
           );
-          if (saved[0]?.created && !c.deleted && !c.checked) added.push(c.id);
+          if (!saved[0] || c.deleted || c.checked) continue;
+          usedLists.add(saved[0].listId);
+          if (saved[0].created) added.push(c.id);
         }
+        if (usedLists.size) await ensureLists(client, id, [...usedLists]);
 
         // Cambios nuevos + versión ganadora de lo enviado (para que el cliente limpie su estado "sucio")
         const { rows } = await client.query(
-          `SELECT id, name, quantity, checked, deleted, updated_at AS "updatedAt", position, seq
+          `SELECT id, list_id AS "listId", name, quantity, checked, deleted, updated_at AS "updatedAt", position, seq
            FROM items WHERE group_id = $1 AND (seq > $2 OR id = ANY($3::uuid[])) ORDER BY seq`,
           [id, since, changes.map((c) => c.id)],
         );

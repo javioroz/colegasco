@@ -1,10 +1,16 @@
 import Dexie, { type Table } from "dexie";
-import type { Counter, CounterOp, Expense, Favor, Group, Item, Note, TripDoc, TripDocKind, TripDocOf } from "@colegasco/shared";
+import { DEFAULT_LIST_TITLE } from "@colegasco/shared";
+import type { Counter, CounterOp, Expense, Favor, Group, Item, List, Note, TripDoc, TripDocKind, TripDocOf } from "@colegasco/shared";
 
 /** Item local: dirty=1 => hay cambios pendientes de enviar al servidor. */
 export interface LocalItem extends Item {
   groupId: string;
   dirty: 0 | 1; // 0/1 (IndexedDB no indexa booleanos)
+}
+/** Lista local (NotasCo), con la misma semántica de `dirty`. */
+export interface LocalList extends List {
+  groupId: string;
+  dirty: 0 | 1;
 }
 /** Nota local (NotasCo), con la misma semántica de `dirty`. */
 export interface LocalNote extends Note {
@@ -51,6 +57,7 @@ export interface Meta {
 class ColegasCoDB extends Dexie {
   groups!: Table<Group, string>;
   items!: Table<LocalItem, string>;
+  lists!: Table<LocalList, string>;
   expenses!: Table<LocalExpense, string>;
   favors!: Table<LocalFavor, string>;
   notes!: Table<LocalNote, string>;
@@ -91,11 +98,19 @@ class ColegasCoDB extends Dexie {
       }));
     // v10: ContadoresCo
     this.version(10).stores({ counters: "id, groupId, [groupId+dirty]", counterOps: "id, groupId, counterId" });
+    // v11: varias listas por grupo. Los items que había pasan a la lista original (id = id del grupo), igual que en el
+    // servidor (007_listas.sql); se crea también aquí para que se vean sin esperar a tener conexión.
+    this.version(11).stores({ items: "id, groupId, listId, [groupId+dirty]", lists: "id, groupId, [groupId+dirty]" }).upgrade(async (tx) => {
+      const used = new Set<string>();
+      await tx.table("items").toCollection().modify((i) => { i.listId ??= i.groupId; if (!i.deleted) used.add(i.groupId); });
+      await tx.table("lists").bulkPut([...used].map((groupId) =>
+        ({ id: groupId, groupId, title: DEFAULT_LIST_TITLE, createdAt: 0, deleted: false, updatedAt: 0, dirty: 0 })));
+    });
   }
 }
 
 export const db = new ColegasCoDB();
 
 export async function clearLocalData() {
-  await Promise.all([db.groups.clear(), db.items.clear(), db.expenses.clear(), db.favors.clear(), db.notes.clear(), db.tripDocs.clear(), db.counters.clear(), db.counterOps.clear(), db.members.clear(), db.meta.clear()]);
+  await Promise.all([db.groups.clear(), db.items.clear(), db.lists.clear(), db.expenses.clear(), db.favors.clear(), db.notes.clear(), db.tripDocs.clear(), db.counters.clear(), db.counterOps.clear(), db.members.clear(), db.meta.clear()]);
 }

@@ -123,6 +123,8 @@ export interface Invite {
 // Los borrados son lógicos (`deleted`) para poder propagarse a otros dispositivos.
 export const itemSchema = z.object({
   id: z.string().uuid(),
+  /** Lista a la que pertenece. */
+  listId: z.string().uuid(),
   name: z.string().trim().min(1).max(200),
   quantity: z.string().max(50),
   checked: z.boolean(),
@@ -137,8 +139,8 @@ export const syncRequestSchema = z.object({
   /** Último cursor recibido del servidor para este grupo (0 la primera vez). */
   since: z.number().int().nonnegative(),
   /** Cambios locales pendientes de enviar. */
-  // `position` opcional: clientes antiguos (PWA en caché) no la envían y se conserva la del servidor.
-  changes: z.array(itemSchema.extend({ position: z.number().finite().optional() })).max(500),
+  // `position` y `listId` opcionales: clientes antiguos (PWA en caché) no los envían y se conservan los del servidor.
+  changes: z.array(itemSchema.extend({ position: z.number().finite().optional(), listId: z.string().uuid().optional() })).max(500),
 });
 export type SyncRequest = z.infer<typeof syncRequestSchema>;
 
@@ -146,6 +148,29 @@ export interface SyncResponse {
   /** Items modificados desde `since` + versión ganadora de los items enviados. */
   items: Item[];
   /** Nuevo cursor a guardar. */
+  cursor: number;
+}
+
+// ---------- NotasCo: listas (supermercado, frutería, tareas…) + sincronización ----------
+// Mismo esquema que los items. La lista original de un grupo (de cuando solo había una) tiene como id el del grupo.
+export const DEFAULT_LIST_TITLE = "Lista de la compra";
+
+export const listSchema = z.object({
+  id: z.string().uuid(),
+  title: z.string().trim().min(1).max(100),
+  createdAt: z.number().int().nonnegative(),
+  deleted: z.boolean(),
+  updatedAt: z.number().int().nonnegative(),
+});
+export type List = z.infer<typeof listSchema>;
+
+export const listSyncRequestSchema = z.object({
+  since: z.number().int().nonnegative(),
+  changes: z.array(listSchema).max(500),
+});
+export type ListSyncRequest = z.infer<typeof listSyncRequestSchema>;
+export interface ListSyncResponse {
+  items: List[];
   cursor: number;
 }
 export * from "./gastoco.js";

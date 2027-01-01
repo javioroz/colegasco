@@ -9,7 +9,7 @@ import Modal from "./Modal";
 const KINDS: { id: NotifyKind; label: string }[] = [
   { id: "gastoco", label: "💸 Gastos" },
   { id: "favorco", label: "🤝 Favores" },
-  { id: "cestaco", label: "🧺 Lista de la compra" },
+  { id: "cestaco", label: "🧺 Listas" },
 ];
 
 const HELP: Partial<Record<PushStatus, string>> = {

@@ -1,33 +1,33 @@
 import { useCallback, useEffect, useState } from "react";
 import { ApiError } from "../../api";
 import Dock from "../../components/Dock";
-import { CartIcon, NoteIcon } from "../../components/icons";
+import { ListIcon, NoteIcon } from "../../components/icons";
 import SyncButton from "../../components/SyncButton";
 import { db } from "../../db";
 import { useLiveQuery } from "dexie-react-hooks";
 import type { GroupContentProps } from "../registry";
-import ShoppingTab from "./CestaContent";
+import ListsTab from "./ListsTab";
 import NotesTab from "./NotesTab";
 import { syncNotes } from "./notesSync";
 
-type Tab = "shopping" | "notes";
+type Tab = "lists" | "notes";
 type AddProps = { addOpen: boolean; onAddClose: () => void };
 
-/** NotasCo: pestañas «Compra» (lista de la compra) y «Notas» (markdown). */
+/** NotasCo: pestañas «Listas» (supermercado, tareas…) y «Notas» (markdown). */
 export default function NotasContent(props: GroupContentProps) {
-  const [tab, setTab] = useState<Tab>("shopping");
+  const [tab, setTab] = useState<Tab>("lists");
   const [adding, setAdding] = useState(false);
   const closeAdd = useCallback(() => setAdding(false), []);
   return (
     <>
-      {tab === "shopping" ? <ShoppingTab {...props} addOpen={adding} onAddClose={closeAdd} /> : <NotasPane {...props} addOpen={adding} onAddClose={closeAdd} />}
+      {tab === "lists" ? <ListsTab {...props} addOpen={adding} onAddClose={closeAdd} /> : <NotasPane {...props} addOpen={adding} onAddClose={closeAdd} />}
       <Dock<Tab>
         value={tab} onChange={(t) => { setAdding(false); setTab(t); }}
         tabs={[
-          { id: "shopping", label: "Compra", icon: <CartIcon /> },
+          { id: "lists", label: "Listas", icon: <ListIcon /> },
           { id: "notes", label: "Notas", icon: <NoteIcon /> },
         ]}
-        add={{ label: tab === "shopping" ? "Añadir item" : "Añadir nota", onClick: () => setAdding(true) }}
+        add={{ label: tab === "lists" ? "Añadir lista" : "Añadir nota", onClick: () => setAdding(true) }}
       />
     </>
   );

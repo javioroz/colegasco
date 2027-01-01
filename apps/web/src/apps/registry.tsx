@@ -1,7 +1,7 @@
 import type { ComponentType } from "react";
 import type { AppId, Group } from "@colegasco/shared";
 import { logos } from "../assets/logos";
-import { CestaBadge } from "./cestaco/CestaContent";
+import { CestaBadge } from "./cestaco/ListsTab";
 import NotasContent from "./cestaco/NotasContent";
 import ContadorContent, { ContadorBadge } from "./contadorco/ContadorContent";
 import FavorContent, { FavorBadge } from "./favorco/FavorContent";
@@ -34,7 +34,7 @@ export interface AppDef {
 
 export const APPS: AppDef[] = [
   {
-    id: "cestaco", name: "NotasCo", logo: logos.cestaco, tagline: "Lista de la compra y notas compartidas", color: "#2ECC71", ready: true,
+    id: "cestaco", name: "NotasCo", logo: logos.cestaco, tagline: "Listas y notas compartidas", color: "#2ECC71", ready: true,
     Content: NotasContent, Badge: CestaBadge,
   },
   {
