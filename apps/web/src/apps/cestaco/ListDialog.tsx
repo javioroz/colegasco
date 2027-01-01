@@ -71,6 +71,8 @@ export default function ListDialog({ list, sync, onClose }: { list: LocalList; s
   const [name, setName] = useState("");
   const [quantity, setQuantity] = useState("");
   const nameRef = useRef<HTMLInputElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
+  const justAdded = useRef<string | null>(null);
   const [editing, setEditing] = useState<Editing | null>(null);
 
   // Orden optimista durante el drop, hasta que IndexedDB emite el cambio (evita un salto visual)
@@ -84,6 +86,14 @@ export default function ListDialog({ list, sync, onClose }: { list: LocalList; s
     return [...u].sort((a, b) => (idx.get(a.id) ?? 1e9) - (idx.get(b.id) ?? 1e9));
   }, [items, localOrder]);
   const done = useMemo(() => items?.filter((i) => i.checked) ?? [], [items]);
+
+  // Lo nuevo va tras lo pendiente: en una lista larga hay que bajar hasta ello para que se vea
+  useEffect(() => {
+    const n = todo.findIndex((i) => i.id === justAdded.current);
+    if (n < 0) return;
+    justAdded.current = null;
+    listRef.current?.children[n]?.scrollIntoView({ block: "nearest" });
+  });
 
   const sensors = useSensors(
     useSensor(PointerSensor),
@@ -109,7 +119,7 @@ export default function ListDialog({ list, sync, onClose }: { list: LocalList; s
   async function add(e: FormEvent) {
     e.preventDefault();
     if (!name.trim()) return;
-    await addItem(list, name, quantity);
+    justAdded.current = await addItem(list, name, quantity);
     setName(""); setQuantity("");
     nameRef.current?.focus(); // para seguir añadiendo
     void sync();
@@ -143,7 +153,7 @@ export default function ListDialog({ list, sync, onClose }: { list: LocalList; s
               maxLength={50} aria-label="Cantidad (opcional)" />
             <button className="squircle-btn" aria-label="Añadir" title="Añadir"><PlusIcon /></button>
           </form>
-          <ul className="list">
+          <ul className="list" ref={listRef}>
             <DndContext sensors={sensors} collisionDetection={closestCenter} modifiers={[restrictToVerticalAxis]} onDragEnd={onDragEnd}>
               <SortableContext items={todo.map((i) => i.id)} strategy={verticalListSortingStrategy}>
                 {todo.map((i) => <ItemRow key={i.id} item={i} sortable {...rowProps} />)}
