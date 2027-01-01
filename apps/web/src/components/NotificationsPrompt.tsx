@@ -34,7 +34,7 @@ export default function NotificationsPrompt({ ready }: { ready: boolean }) {
       <div className="tut" style={{ ["--c" as string]: "#0136a3", ["--on" as string]: "#fff" }}>
         <img className="tut-big-logo" src={logos.colegasco} alt="" />
         <h3 className="tut-title">Entérate de lo que pasa en tus grupos</h3>
-        <p className="tut-text" style={{ minHeight: 0 }}>Te avisamos cuando alguien añada un gasto, un favor o algo a la compra. Puedes elegir qué avisos recibir en el menú de usuario → «Notificaciones».</p>
+        <p className="tut-text" style={{ minHeight: 0 }}>Te avisamos cuando alguien añada un gasto, un favor o algo a una lista. Puedes elegir qué avisos recibir en el menú de usuario → «Notificaciones».</p>
         {error && <p className="error">{error}</p>}
         <div className="tut-nav">
           <button type="button" className="link" onClick={dismiss}>Ahora no</button>

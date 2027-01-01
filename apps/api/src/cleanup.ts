@@ -24,6 +24,7 @@ const tombstone = (table: string, alias: string, name: string): Rule => ({
 
 const RULES: Rule[] = [
   tombstone("items", "i", "items de cesta borrados"),
+  tombstone("lists", "l", "listas borradas"),
   tombstone("notes", "n", "notas borradas"),
   tombstone("expenses", "e", "gastos borrados"),
   tombstone("favors", "f", "favores borrados"),

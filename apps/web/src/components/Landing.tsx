@@ -9,7 +9,7 @@ const FEATURES = [
 ];
 
 const DETAILS: Record<string, string[]> = {
-  cestaco: ["Lista de la compra en tiempo real", "Notas con markdown", "Todos ven lo que falta"],
+  cestaco: ["Listas compartidas: súper, frutería, tareas…", "Notas con markdown", "Todos ven lo que falta"],
   gastoco: ["Reparte gastos entre quienes quieras", "Saldos claros de quién debe a quién", "Salda con el mínimo de pagos"],
   favorco: ["Registra favores con puntos de −10 a +10", "Ranking de amistad del grupo", "Sorteo justo de la próxima tarea"],
   viajeco: ["Itinerario día a día", "Reservas con códigos y adjuntos", "Ideas, tareas y portada con foto"],

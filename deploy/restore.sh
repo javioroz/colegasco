@@ -30,7 +30,7 @@ if [ "$TEST" = 1 ]; then
   trap 'eval "$PSQL -d postgres -c \"DROP DATABASE IF EXISTS $T\"" > /dev/null' EXIT
   load "$T"
   echo "Contenido restaurado en la base temporal:"
-  eval "$PSQL -d $T -At -F ' ' -c \"SELECT 'usuarios', count(*) FROM users UNION ALL SELECT 'grupos', count(*) FROM groups UNION ALL SELECT 'miembros', count(*) FROM memberships UNION ALL SELECT 'gastos', count(*) FROM expenses UNION ALL SELECT 'items de cesta', count(*) FROM items UNION ALL SELECT 'documentos de viajes', count(*) FROM trip_docs\"" | sed 's/^/  /'
+  eval "$PSQL -d $T -At -F ' ' -c \"SELECT 'usuarios', count(*) FROM users UNION ALL SELECT 'grupos', count(*) FROM groups UNION ALL SELECT 'miembros', count(*) FROM memberships UNION ALL SELECT 'gastos', count(*) FROM expenses UNION ALL SELECT 'items de listas', count(*) FROM items UNION ALL SELECT 'documentos de viajes', count(*) FROM trip_docs\"" | sed 's/^/  /'
   echo "OK: la copia se puede restaurar."
   exit 0
 fi

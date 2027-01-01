@@ -1,5 +1,5 @@
 import type {
-  AppId, Attachment, ChangePasswordInput, PasswordResetLink, ResetPasswordInput, TripExport, TripPhoto, TripPlan, TripSyncRequest, TripSyncResponse, AuthResponse, CounterSyncRequest, CounterSyncResponse, CreateGroupInput, InvitePreview, JoinGroupInput, Credentials, EvaluateFavorInput, ExpenseSyncRequest, ExpenseSyncResponse, FavorEvaluation, FavorSyncRequest, FavorSyncResponse, Group, NoteSyncRequest, NoteSyncResponse, Invite, LlmConfigInput, LlmConfigStatus, Member, NotificationPrefs, PushSubscriptionInput, RegisterInput, SignupInvite, SyncRequest, SyncResponse,
+  AppId, Attachment, ChangePasswordInput, PasswordResetLink, ResetPasswordInput, TripExport, TripPhoto, TripPlan, TripSyncRequest, TripSyncResponse, AuthResponse, CounterSyncRequest, CounterSyncResponse, CreateGroupInput, InvitePreview, JoinGroupInput, Credentials, EvaluateFavorInput, ExpenseSyncRequest, ExpenseSyncResponse, FavorEvaluation, FavorSyncRequest, FavorSyncResponse, Group, ListSyncRequest, ListSyncResponse, NoteSyncRequest, NoteSyncResponse, Invite, LlmConfigInput, LlmConfigStatus, Member, NotificationPrefs, PushSubscriptionInput, RegisterInput, SignupInvite, SyncRequest, SyncResponse,
 } from "@colegasco/shared";
 
 const TOKEN_KEY = "colegasco:session";
@@ -81,6 +81,7 @@ export const api = {
   createInvite: (id: string) => request<Invite>("POST", `/groups/${id}/invites`),
   invitePreview: (code: string) => request<InvitePreview>("GET", `/invites/${encodeURIComponent(code)}`),
   join: (code: string, choice: JoinGroupInput) => request<Group>("POST", `/invites/${encodeURIComponent(code)}/join`, choice),
+  syncLists: (id: string, body: ListSyncRequest) => request<ListSyncResponse>("POST", `/groups/${id}/lists/sync`, body),
   syncNotes: (id: string, body: NoteSyncRequest) => request<NoteSyncResponse>("POST", `/groups/${id}/notes/sync`, body),
   syncFavors: (id: string, body: FavorSyncRequest) => request<FavorSyncResponse>("POST", `/groups/${id}/favors/sync`, body),
   llmConfig: (id: string) => request<LlmConfigStatus>("GET", `/groups/${id}/llm`),

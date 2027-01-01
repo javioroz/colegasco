@@ -22,11 +22,12 @@ test("favores: propio, de otras personas y varios", () => {
   assert.equal(favorsText(ana, [f(["a"]), f(["l"])], names), "Ana ha añadido 2 favores: Bajar la basura y Bajar la basura");
 });
 
-test("compra: cantidades y listas largas resumidas", () => {
-  const items = ["Leche", "Pan", "Huevos", "Café", "Arroz"].map((name) => ({ name, quantity: name === "Leche" ? "2 L" : "" }));
-  assert.equal(itemsText("Ana", items.slice(0, 1)), "Ana ha añadido a la compra: Leche (2 L)");
-  assert.equal(itemsText("Ana", items.slice(0, 4)), "Ana ha añadido a la compra: Leche (2 L), Pan, Huevos y Café");
-  assert.equal(itemsText("Ana", items), "Ana ha añadido a la compra: Leche (2 L), Pan, Huevos y 2 más");
+test("listas: cantidades, muchos items resumidos y varias listas", () => {
+  const items = ["Leche", "Pan", "Huevos", "Café", "Arroz"].map((name) => ({ name, quantity: name === "Leche" ? "2 L" : "", list: "Súper" }));
+  assert.equal(itemsText("Ana", items.slice(0, 1)), "Ana ha añadido a «Súper»: Leche (2 L)");
+  assert.equal(itemsText("Ana", items.slice(0, 4)), "Ana ha añadido a «Súper»: Leche (2 L), Pan, Huevos y Café");
+  assert.equal(itemsText("Ana", items), "Ana ha añadido a «Súper»: Leche (2 L), Pan, Huevos y 2 más");
+  assert.equal(itemsText("Ana", [...items.slice(0, 2), { name: "Peras", quantity: "", list: "Frutería" }]), "Ana ha añadido a «Súper»: Leche (2 L) y Pan · «Frutería»: Peras");
 });
 
 test("si se borró todo antes de avisar, no hay aviso", () => {

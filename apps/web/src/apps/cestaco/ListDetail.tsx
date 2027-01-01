@@ -6,25 +6,16 @@ import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, v
 import { CSS } from "@dnd-kit/utilities";
 import { useLiveQuery } from "dexie-react-hooks";
 import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type FormEvent, type SetStateAction } from "react";
-import { ApiError } from "../../api";
-import { CheckIcon, GripIcon, PlusIcon } from "../../components/icons";
+import { useNavigate } from "react-router-dom";
+import { AddButton, AppSwitcher } from "../../components/Dock";
+import { CheckIcon, GripIcon, PencilIcon, PlusIcon } from "../../components/icons";
 import Modal from "../../components/Modal";
-import SyncButton from "../../components/SyncButton";
-import { db, type LocalItem } from "../../db";
-import type { GroupContentProps } from "../registry";
-import { addItem, syncGroup, updateItem } from "./sync";
-
-/** Items por comprar (no marcados ni borrados) de una cesta, desde datos locales. */
-export function CestaBadge({ groupId }: { groupId: string }) {
-  const n = useLiveQuery(
-    () => db.items.where("groupId").equals(groupId).filter((i) => !i.checked && !i.deleted).count(),
-    [groupId],
-  ) ?? 0;
-  return <span className={`badge ${n === 0 ? "zero" : ""}`} aria-label={`${n} items por comprar`}>{n}</span>;
-}
+import { db, type LocalItem, type LocalList } from "../../db";
+import ListModal from "./ListModal";
+import { addItem, updateItem } from "./sync";
 
 type Editing = { id: string; name: string; quantity: string };
-const pos = (i: LocalItem) => i.position ?? i.updatedAt; // items antiguos sin posición
+export const pos = (i: LocalItem) => i.position ?? i.updatedAt; // items antiguos sin posición
 
 /** Una fila de la lista. Solo los items sin marcar se pueden reordenar (con el asa). */
 type ItemPatch = Parameters<typeof updateItem>[1];
@@ -69,20 +60,23 @@ function ItemRow({ item, sortable, editing, setEditing, onSave, onUpdate }: {
   );
 }
 
-export default function ShoppingTab({ group, onGone, addOpen, onAddClose }: GroupContentProps & { addOpen: boolean; onAddClose: () => void }) {
-  const id = group.id;
+/** Una lista abierta (/g/:id/cestaco/:listId): marcar, añadir, editar y ordenar sus items. */
+export default function ListDetail({ list, sync }: { list: LocalList; sync: () => void }) {
+  const id = list.id;
+  const nav = useNavigate();
   const items = useLiveQuery(
-    () => db.items.where("groupId").equals(id).filter((i) => !i.deleted).toArray()
+    () => db.items.where("listId").equals(id).filter((i) => !i.deleted).toArray()
       .then((a) => a.sort((x, y) => Number(x.checked) - Number(y.checked) || pos(x) - pos(y) || x.id.localeCompare(y.id))),
     [id],
   );
-  const pending = useLiveQuery(() => db.items.where("[groupId+dirty]").equals([id, 1]).count(), [id]);
+  const [addOpen, setAddOpen] = useState(false);
+  const closeAdd = useCallback(() => setAddOpen(false), []);
+  const [renaming, setRenaming] = useState(false);
 
   const [name, setName] = useState("");
   const [quantity, setQuantity] = useState("");
   const nameRef = useRef<HTMLInputElement>(null);
   const [editing, setEditing] = useState<Editing | null>(null);
-  const [status, setStatus] = useState<"idle" | "syncing" | "offline" | "error">("idle");
 
   // Orden optimista durante el drop, hasta que IndexedDB emite el cambio (evita un salto visual)
   const [localOrder, setLocalOrder] = useState<string[] | null>(null);
@@ -114,33 +108,13 @@ export default function ShoppingTab({ group, onGone, addOpen, onAddClose }: Grou
     change(String(active.id), { position });
   }
 
-  const sync = useCallback(async () => {
-    setStatus("syncing");
-    try {
-      await syncGroup(id);
-      setStatus("idle");
-    } catch (e) {
-      if (e instanceof ApiError) {
-        if (e.status === 404) return onGone();
-        setStatus("error");
-      } else setStatus("offline");
-    }
-  }, [id, onGone]);
-
   /** Cambio local (marcar, borrar, reordenar…) y sincronización automática inmediata. */
   const change = useCallback((itemId: string, patch: ItemPatch) => { void updateItem(itemId, patch).then(() => sync()); }, [sync]);
-
-  // Sincroniza al abrir el grupo y al recuperar conexión
-  useEffect(() => {
-    void sync();
-    window.addEventListener("online", sync);
-    return () => window.removeEventListener("online", sync);
-  }, [sync]);
 
   async function add(e: FormEvent) {
     e.preventDefault();
     if (!name.trim()) return;
-    await addItem(id, name, quantity);
+    await addItem(list, name, quantity);
     setName(""); setQuantity("");
     nameRef.current?.focus(); // el diálogo sigue abierto para añadir más
     void sync();
@@ -159,7 +133,10 @@ export default function ShoppingTab({ group, onGone, addOpen, onAddClose }: Grou
 
   return (
     <>
-      <SyncButton status={status} pending={pending ?? 0} onClick={sync} />
+      <div className="list-head">
+        <h2>{list.title}</h2>
+        <button className="icon-btn" aria-label="Editar lista" title="Editar lista" onClick={() => setRenaming(true)}><PencilIcon /></button>
+      </div>
 
       <ul className="list">
         <DndContext sensors={sensors} collisionDetection={closestCenter} modifiers={[restrictToVerticalAxis]} onDragEnd={onDragEnd}>
@@ -168,10 +145,16 @@ export default function ShoppingTab({ group, onGone, addOpen, onAddClose }: Grou
           </SortableContext>
         </DndContext>
         {done.map((i) => <ItemRow key={i.id} item={i} sortable={false} {...rowProps} />)}
-        {items?.length === 0 && <li className="muted">La cesta está vacía. Pulsa + para añadir el primer item.</li>}
+        {items?.length === 0 && <li className="muted">La lista está vacía. Pulsa + para añadir el primer item.</li>}
       </ul>
 
-      <Modal open={addOpen} onClose={onAddClose} title="Añadir a la cesta" compact>
+      <div className="dock-spacer" />
+      <AppSwitcher solo />
+      <AddButton solo label="Añadir item" onClick={() => setAddOpen(true)} />
+      <ListModal target={renaming ? list : null} groupId={list.groupId} onClose={() => setRenaming(false)} onSaved={sync}
+        onDeleted={() => nav(`/g/${list.groupId}/cestaco`, { replace: true })} />
+
+      <Modal open={addOpen} onClose={closeAdd} title={`Añadir a ${list.title}`} compact>
         <form onSubmit={add} className="row">
           <input ref={nameRef} placeholder="Item…" value={name} onChange={(e) => setName(e.target.value)} maxLength={200} autoFocus required aria-label="Nombre" />
           <input className="qty-input" placeholder="Cant." value={quantity} onChange={(e) => setQuantity(e.target.value)}

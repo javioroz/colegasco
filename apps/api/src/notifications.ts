@@ -7,10 +7,10 @@ import { assertSafeUrl, safePost, UnsafeUrlError } from "./netguard.js";
 import { expensesText, favorsText, itemsText, type AddedExpense, type AddedFavor, type AddedItem } from "./notifyText.js";
 
 /**
- * Notificaciones push: cuando alguien añade un gasto, un favor o algo a la compra, se avisa al resto del grupo.
+ * Notificaciones push: cuando alguien añade un gasto, un favor o algo a una lista, se avisa al resto del grupo.
  *
- * Se espera un poco antes de enviar para juntar lo que una persona añade seguido en un único aviso (la lista de la
- * compra se rellena de uno en uno). El texto se lee de la base de datos al enviar: lo que se corrige o se borra
+ * Se espera un poco antes de enviar para juntar lo que una persona añade seguido en un único aviso (las listas
+ * se rellenan de uno en uno). El texto se lee de la base de datos al enviar: lo que se corrige o se borra
  * en ese margen sale ya corregido. La espera es en memoria: si la API se reinicia justo entonces, ese aviso se pierde.
  */
 const DELAY_MS: Record<NotifyKind, number> = { gastoco: 5_000, favorco: 5_000, cestaco: 20_000 };
@@ -91,7 +91,9 @@ async function describe(kind: NotifyKind, groupId: string, ids: string[], author
     return favorsText(author, rows as AddedFavor[], names);
   }
   const { rows } = await pool.query(
-    "SELECT name, quantity FROM items WHERE group_id = $1 AND id = ANY($2::uuid[]) AND NOT deleted AND NOT checked ORDER BY position", [groupId, ids]);
+    `SELECT i.name, i.quantity, l.title AS list FROM items i JOIN lists l ON l.group_id = i.group_id AND l.id = i.list_id
+     WHERE i.group_id = $1 AND i.id = ANY($2::uuid[]) AND NOT i.deleted AND NOT i.checked AND NOT l.deleted
+     ORDER BY l.created_at, l.id, i.position`, [groupId, ids]);
   return itemsText(author.name, rows as AddedItem[]);
 }
 

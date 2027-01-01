@@ -9,7 +9,7 @@ Los grupos se comparten por invitación.
 
 <p align="center">
   <img src="docs/img/panel.jpg" alt="Panel de apps de un grupo" width="19%">
-  <img src="docs/img/notas.jpg" alt="NotasCo: lista de la compra" width="19%">
+  <img src="docs/img/notas.jpg" alt="NotasCo: listas del grupo" width="19%">
   <img src="docs/img/gastos.jpg" alt="GastosCo: gastos compartidos" width="19%">
   <img src="docs/img/favores.jpg" alt="FavoresCo: favores y puntuación" width="19%">
   <img src="docs/img/viaje.jpg" alt="ViajesCo: resumen del viaje con mapa" width="19%">
@@ -18,7 +18,7 @@ Los grupos se comparten por invitación.
 
 | App | Estado |
 |---|---|
-| 🧺 **NotasCo** — lista de la compra y notas (markdown) compartidas | funcional |
+| 🧺 **NotasCo** — listas (supermercado, frutería, tareas…) y notas (markdown) compartidas | funcional |
 | 💸 **GastosCo** — gastos compartidos (estilo Splitwise/Tricount) | funcional |
 | 🤝 **FavoresCo** — favores entre amigos, con puntuación manual o por IA | funcional |
 | ✈️ **ViajesCo** — planes de viaje en grupo | funcional |
@@ -121,11 +121,11 @@ Los errores de clave, modelo o cuota se ven en `dc logs api` («IA incluida: err
 
 ## Notificaciones
 
-- Cuando alguien añade un **gasto**, un **favor** o algo a la **compra**, el resto del grupo recibe una notificación push, aunque tenga la app cerrada. Editar, marcar o borrar no avisa.
+- Cuando alguien añade un **gasto**, un **favor** o algo a una **lista**, el resto del grupo recibe una notificación push, aunque tenga la app cerrada. Editar, marcar o borrar no avisa.
 - Cada persona las activa en cada dispositivo desde el menú de usuario → *Notificaciones*, donde también elige de qué quiere recibir avisos (vale para toda su cuenta). Los grupos archivados no avisan.
 - Al entrar (tras el tutorial, si es la primera vez) se propone activarlas. Si se responde «Ahora no» o se desactivan, no se vuelve a proponer en ese dispositivo. No pueden venir activadas: el navegador exige que cada persona dé permiso.
 - **iPhone/iPad**: solo funcionan con la app instalada en la pantalla de inicio (iOS 16.4 o posterior).
-- Lo que una persona añade seguido se junta en un único aviso: se envía cuando pasan 20 s sin añadir nada más a la compra (5 s en gastos y favores).
+- Lo que una persona añade seguido se junta en un único aviso: se envía cuando pasan 20 s sin añadir nada más a las listas (5 s en gastos y favores).
 - Usa Web Push. No hay que configurar nada: la API crea sus claves VAPID la primera vez que arranca y las guarda en la base de datos (`push_vapid`).
   **No borres esa fila**: los dispositivos dejarían de recibir avisos hasta volver a abrir la app. El servidor necesita salida HTTPS a los servicios push de Google, Mozilla, Apple y Microsoft; el contenido viaja cifrado de extremo a extremo.
 - Las suscripciones cuelgan de la sesión: al cerrarla, caducar o cambiar la contraseña, ese dispositivo deja de recibir avisos.
@@ -183,10 +183,13 @@ npm run dev        # API :3000 + web :5173 (proxy /api)
 
 ## NotasCo (antes CestaCo): cómo funciona el local-first
 
+- Cada grupo tiene las **listas** que quiera (tabla `lists`), cada una en su tarjeta; al abrirla (`/g/:id/cestaco/:listId`) se ven sus items (`items.list_id`).
+  La lista que había antes de poder crear varias tiene como id el del propio grupo; ahí van también los items de clientes antiguos que no envían `listId`.
+- Borrar una lista borra sus items. Si alguien apunta algo en una lista que otra persona acaba de borrar, el servidor la recupera para que no se pierda.
 - La UI **solo lee/escribe en IndexedDB**; añadir/marcar/borrar items funciona sin conexión.
 - Cada item lleva `dirty=1` hasta que el servidor lo confirma.
-- Se sincroniza (`POST /api/groups/:id/sync`) al **abrir el grupo**, al **volver la conexión** y con el
-  botón **Sincronizar**. Un sync envía los cambios locales y recibe los remotos en una sola petición.
+- Se sincroniza (`POST /api/groups/:id/sync` los items y `/lists/sync` las listas) al **abrir el grupo**, al **volver la conexión** y con el
+  botón **Sincronizar**. Cada petición envía los cambios locales y recibe los remotos.
 - Conflictos: **last-write-wins** por `updatedAt` (reloj del cliente). Borrados lógicos (tombstones).
 - El cursor es un `seq` de servidor por item; los sync de un mismo grupo se serializan con un
   advisory lock para que el cursor nunca se salte cambios.

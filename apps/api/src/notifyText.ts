@@ -4,7 +4,7 @@ import { isSettlement } from "@colegasco/shared";
 
 export interface AddedExpense { description: string; amountCents: number; category: string; paidBy: string; sharedBy: string[] }
 export interface AddedFavor { description: string; score: number; madeBy: string[] }
-export interface AddedItem { name: string; quantity: string }
+export interface AddedItem { name: string; quantity: string; /** Título de su lista. */ list: string }
 type Names = Map<string, string>;
 
 const eurFmt = new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR" });
@@ -40,5 +40,7 @@ export function favorsText(author: { id: string; name: string }, favors: AddedFa
 
 export function itemsText(author: string, items: AddedItem[]): string | null {
   if (!items.length) return null;
-  return `${author} ha añadido a la compra: ${brief(items.map((i) => (i.quantity ? `${i.name} (${i.quantity})` : i.name)))}`;
+  const byList = new Map<string, string[]>();
+  for (const i of items) byList.set(i.list, [...(byList.get(i.list) ?? []), i.quantity ? `${i.name} (${i.quantity})` : i.name]);
+  return `${author} ha añadido a ${[...byList].map(([list, names]) => `«${list}»: ${brief(names)}`).join(" · ")}`;
 }
