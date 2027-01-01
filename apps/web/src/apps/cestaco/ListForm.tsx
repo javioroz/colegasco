@@ -1,29 +1,21 @@
 import { useState, type FormEvent } from "react";
-import Modal from "../../components/Modal";
 import { db, type LocalList } from "../../db";
 import { addList, deleteList, renameList } from "./sync";
 
 interface Props {
-  /** null = cerrado; "new" = lista nueva; una lista = cambiarle el nombre o eliminarla */
-  target: "new" | LocalList | null;
+  /** null = lista nueva; una lista = cambiarle el nombre o eliminarla */
+  list: LocalList | null;
   groupId: string;
-  onClose: () => void;
   /** Tras guardar o eliminar (para sincronizar). */
   onSaved: () => void;
-  onCreated?: (id: string) => void;
-  onDeleted?: () => void;
+  /** Terminado: recibe el id de la lista si se acaba de crear. */
+  onDone: (createdId?: string) => void;
+  /** Cierra la lista antes de eliminarla. */
+  onDelete?: () => void;
 }
 
-export default function ListModal({ target, onClose, ...rest }: Props) {
-  return (
-    <Modal open={target !== null} onClose={onClose} title={target === "new" ? "Nueva lista" : "Editar lista"}>
-      {target && <ListForm target={target} onClose={onClose} {...rest} />}
-    </Modal>
-  );
-}
-
-function ListForm({ target, groupId, onClose, onSaved, onCreated, onDeleted }: Omit<Props, "target"> & { target: "new" | LocalList }) {
-  const list = target === "new" ? null : target;
+/** Crear una lista, o cambiar el nombre o eliminar una existente. */
+export default function ListForm({ list, groupId, onSaved, onDone, onDelete }: Props) {
   const [title, setTitle] = useState(list?.title ?? "");
 
   async function save(e: FormEvent) {
@@ -31,9 +23,8 @@ function ListForm({ target, groupId, onClose, onSaved, onCreated, onDeleted }: O
     if (!title.trim()) return;
     if (list) await renameList(list.id, title);
     const created = list ? null : await addList(groupId, title);
-    onClose();
     onSaved();
-    if (created) onCreated?.(created);
+    onDone(created ?? undefined);
   }
 
   async function remove() {
@@ -41,10 +32,9 @@ function ListForm({ target, groupId, onClose, onSaved, onCreated, onDeleted }: O
     const n = await db.items.where("listId").equals(list.id).filter((i) => !i.deleted).count();
     const content = n === 0 ? "" : n === 1 ? " y su item" : ` y sus ${n} items`;
     if (!window.confirm(`¿Eliminar «${list.title}»${content} para todo el grupo?`)) return;
+    onDelete?.();
     await deleteList(list.id);
-    onClose();
     onSaved();
-    onDeleted?.();
   }
 
   return (

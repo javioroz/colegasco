@@ -6,12 +6,10 @@ import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, v
 import { CSS } from "@dnd-kit/utilities";
 import { useLiveQuery } from "dexie-react-hooks";
 import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type FormEvent, type SetStateAction } from "react";
-import { useNavigate } from "react-router-dom";
-import { AddButton, AppSwitcher } from "../../components/Dock";
-import { CheckIcon, GripIcon, PencilIcon, PlusIcon } from "../../components/icons";
+import { CheckIcon, EyeIcon, GripIcon, PencilIcon, PlusIcon } from "../../components/icons";
 import Modal from "../../components/Modal";
 import { db, type LocalItem, type LocalList } from "../../db";
-import ListModal from "./ListModal";
+import ListForm from "./ListForm";
 import { addItem, updateItem } from "./sync";
 
 type Editing = { id: string; name: string; quantity: string };
@@ -33,7 +31,7 @@ function ItemRow({ item, sortable, editing, setEditing, onSave, onUpdate }: {
   if (isEditing) {
     return (
       <li ref={setNodeRef} style={style}>
-        <form onSubmit={onSave} className="row edit-row" onKeyDown={(e) => e.key === "Escape" && setEditing(null)}>
+        <form onSubmit={onSave} className="row edit-row" onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); setEditing(null); } /* sin cerrar el diálogo */ }}>
           <input value={editing.name} onChange={(e) => setEditing({ ...editing, name: e.target.value })} maxLength={200} autoFocus required aria-label="Nombre" />
           <input className="qty-input" placeholder="Cant." value={editing.quantity} onChange={(e) => setEditing({ ...editing, quantity: e.target.value })}
             maxLength={50} aria-label="Cantidad" />
@@ -60,17 +58,14 @@ function ItemRow({ item, sortable, editing, setEditing, onSave, onUpdate }: {
   );
 }
 
-/** Una lista abierta (/g/:id/cestaco/:listId): marcar, añadir, editar y ordenar sus items. */
-export default function ListDetail({ list, sync }: { list: LocalList; sync: () => void }) {
+/** Una lista abierta en un diálogo (/g/:id/cestaco/:listId): marcar, añadir, editar y ordenar sus items. */
+export default function ListDialog({ list, sync, onClose }: { list: LocalList; sync: () => void; onClose: () => void }) {
   const id = list.id;
-  const nav = useNavigate();
   const items = useLiveQuery(
     () => db.items.where("listId").equals(id).filter((i) => !i.deleted).toArray()
       .then((a) => a.sort((x, y) => Number(x.checked) - Number(y.checked) || pos(x) - pos(y) || x.id.localeCompare(y.id))),
     [id],
   );
-  const [addOpen, setAddOpen] = useState(false);
-  const closeAdd = useCallback(() => setAddOpen(false), []);
   const [renaming, setRenaming] = useState(false);
 
   const [name, setName] = useState("");
@@ -116,7 +111,7 @@ export default function ListDetail({ list, sync }: { list: LocalList; sync: () =
     if (!name.trim()) return;
     await addItem(list, name, quantity);
     setName(""); setQuantity("");
-    nameRef.current?.focus(); // el diálogo sigue abierto para añadir más
+    nameRef.current?.focus(); // para seguir añadiendo
     void sync();
   }
 
@@ -132,36 +127,33 @@ export default function ListDetail({ list, sync }: { list: LocalList; sync: () =
   const rowProps = { editing, setEditing, onSave: saveEdit, onUpdate: change };
 
   return (
-    <>
-      <div className="list-head">
-        <h2>{list.title}</h2>
-        <button className="icon-btn" aria-label="Editar lista" title="Editar lista" onClick={() => setRenaming(true)}><PencilIcon /></button>
-      </div>
-
-      <ul className="list">
-        <DndContext sensors={sensors} collisionDetection={closestCenter} modifiers={[restrictToVerticalAxis]} onDragEnd={onDragEnd}>
-          <SortableContext items={todo.map((i) => i.id)} strategy={verticalListSortingStrategy}>
-            {todo.map((i) => <ItemRow key={i.id} item={i} sortable {...rowProps} />)}
-          </SortableContext>
-        </DndContext>
-        {done.map((i) => <ItemRow key={i.id} item={i} sortable={false} {...rowProps} />)}
-        {items?.length === 0 && <li className="muted">La lista está vacía. Pulsa + para añadir el primer item.</li>}
-      </ul>
-
-      <div className="dock-spacer" />
-      <AppSwitcher solo />
-      <AddButton solo label="Añadir item" onClick={() => setAddOpen(true)} />
-      <ListModal target={renaming ? list : null} groupId={list.groupId} onClose={() => setRenaming(false)} onSaved={sync}
-        onDeleted={() => nav(`/g/${list.groupId}/cestaco`, { replace: true })} />
-
-      <Modal open={addOpen} onClose={closeAdd} title={`Añadir a ${list.title}`} compact>
-        <form onSubmit={add} className="row">
-          <input ref={nameRef} placeholder="Item…" value={name} onChange={(e) => setName(e.target.value)} maxLength={200} autoFocus required aria-label="Nombre" />
-          <input className="qty-input" placeholder="Cant." value={quantity} onChange={(e) => setQuantity(e.target.value)}
-            maxLength={50} aria-label="Cantidad (opcional)" />
-          <button className="squircle-btn" aria-label="Añadir" title="Añadir"><PlusIcon /></button>
-        </form>
-      </Modal>
-    </>
+    <Modal open onClose={onClose} title={renaming ? "Editar lista" : list.title} actions={
+      <button type="button" className="icon-btn" onClick={() => setRenaming((r) => !r)}
+        aria-label={renaming ? "Ver lista" : "Editar lista"} title={renaming ? "Ver lista" : "Editar lista"}>
+        {renaming ? <EyeIcon /> : <PencilIcon />}
+      </button>
+    }>
+      {renaming ? (
+        <ListForm list={list} groupId={list.groupId} onSaved={sync} onDone={() => setRenaming(false)} onDelete={onClose} />
+      ) : (
+        <div className="list-dialog">
+          <form onSubmit={add} className="row">
+            <input ref={nameRef} placeholder="Añadir item…" value={name} onChange={(e) => setName(e.target.value)} maxLength={200} required aria-label="Nombre" />
+            <input className="qty-input" placeholder="Cant." value={quantity} onChange={(e) => setQuantity(e.target.value)}
+              maxLength={50} aria-label="Cantidad (opcional)" />
+            <button className="squircle-btn" aria-label="Añadir" title="Añadir"><PlusIcon /></button>
+          </form>
+          <ul className="list">
+            <DndContext sensors={sensors} collisionDetection={closestCenter} modifiers={[restrictToVerticalAxis]} onDragEnd={onDragEnd}>
+              <SortableContext items={todo.map((i) => i.id)} strategy={verticalListSortingStrategy}>
+                {todo.map((i) => <ItemRow key={i.id} item={i} sortable {...rowProps} />)}
+              </SortableContext>
+            </DndContext>
+            {done.map((i) => <ItemRow key={i.id} item={i} sortable={false} {...rowProps} />)}
+            {items?.length === 0 && <li className="muted">La lista está vacía.</li>}
+          </ul>
+        </div>
+      )}
+    </Modal>
   );
 }

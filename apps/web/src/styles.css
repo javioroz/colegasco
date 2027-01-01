@@ -715,9 +715,12 @@ button.danger { background: transparent; color: #dc2626; border: 1px solid curre
 .archived-toggle svg { width: 18px; height: 18px; }
 
 /* ---------- NotasCo: listas ---------- */
-.list-head { display: flex; align-items: center; gap: .5rem; }
-.list-head h2 { flex: 1; min-width: 0; margin: 0; font-size: 1.25rem; overflow-wrap: anywhere; }
-.list-head .icon-btn { flex: none; color: var(--muted); }
+.list-dialog { --line: color-mix(in srgb, var(--fg) 16%, transparent); } /* el gris normal no se ve sobre el diálogo translúcido */
+.list-dialog .row { margin: 0; }
+.list-dialog .list { margin: .5rem 0 0; max-height: 58dvh; overflow-y: auto; overscroll-behavior: contain; } /* título y «añadir» siempre a la vista */
+.list-dialog .list li { background: none; }
+.list-dialog .list li.dragging { background: var(--panel); }
+.list-dialog .item-name { overflow-wrap: anywhere; }
 .list-card { text-decoration: none; }
 .list-card p { margin: .2rem 0 0; font-size: .9rem; }
 .list-card-head { display: flex; align-items: flex-start; gap: .75rem; }

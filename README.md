@@ -183,7 +183,7 @@ npm run dev        # API :3000 + web :5173 (proxy /api)
 
 ## NotasCo (antes CestaCo): cómo funciona el local-first
 
-- Cada grupo tiene las **listas** que quiera (tabla `lists`), cada una en su tarjeta; al abrirla (`/g/:id/cestaco/:listId`) se ven sus items (`items.list_id`).
+- Cada grupo tiene las **listas** que quiera (tabla `lists`), cada una en su tarjeta; al abrirla (`/g/:id/cestaco/:listId`) se ven sus items en un diálogo (`items.list_id`).
   La lista que había antes de poder crear varias tiene como id el del propio grupo; ahí van también los items de clientes antiguos que no envían `listId`.
 - Borrar una lista borra sus items. Si alguien apunta algo en una lista que otra persona acaba de borrar, el servidor la recupera para que no se pierda.
 - La UI **solo lee/escribe en IndexedDB**; añadir/marcar/borrar items funciona sin conexión.

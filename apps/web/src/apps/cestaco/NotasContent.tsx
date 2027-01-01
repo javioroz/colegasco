@@ -18,8 +18,6 @@ export default function NotasContent(props: GroupContentProps) {
   const [tab, setTab] = useState<Tab>("lists");
   const [adding, setAdding] = useState(false);
   const closeAdd = useCallback(() => setAdding(false), []);
-  // Una lista abierta ocupa toda la pantalla, sin pestañas
-  if (props.subId) return <ListsTab {...props} addOpen={false} onAddClose={closeAdd} />;
   return (
     <>
       {tab === "lists" ? <ListsTab {...props} addOpen={adding} onAddClose={closeAdd} /> : <NotasPane {...props} addOpen={adding} onAddClose={closeAdd} />}
