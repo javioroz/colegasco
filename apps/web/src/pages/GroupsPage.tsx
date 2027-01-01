@@ -17,6 +17,7 @@ import { ArchiveIcon, GripIcon, HelpIcon, UnarchiveIcon } from "../components/ic
 import Modal from "../components/Modal";
 import Tutorial, { markTutorialSeen, tutorialSeen } from "../components/Tutorial";
 import InstallGuide, { isStandalone } from "../components/InstallGuide";
+import NotificationsPrompt from "../components/NotificationsPrompt";
 import UserMenu from "../components/UserMenu";
 import { db } from "../db";
 import { refreshGroups, sortGroups } from "../groups";
@@ -146,6 +147,7 @@ export default function GroupsPage() {
 
       <Tutorial open={tutorialOpen} onClose={closeTutorial} onFinish={() => { if (!isStandalone()) setInstallOpen(true); }} />
       <InstallGuide open={installOpen} onClose={() => setInstallOpen(false)} />
+      <NotificationsPrompt ready={!tutorialOpen && !installOpen && !modalOpen} />
 
       <AddButton solo left label="Ver tutorial" icon={<HelpIcon />} onClick={() => setTutorialOpen(true)} />
       <AddButton solo label="Crear o unirse a un grupo" onClick={() => setModalOpen(true)} />

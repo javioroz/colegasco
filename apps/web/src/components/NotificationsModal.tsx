@@ -1,7 +1,8 @@
 import type { NotifyKind } from "@colegasco/shared";
 import { useEffect, useState } from "react";
-import { api, ApiError, isNetworkError } from "../api";
-import { disablePush, enablePush, pushStatus, type PushStatus } from "../push";
+import { api } from "../api";
+import { useAuth } from "../auth";
+import { disablePush, enablePush, pushErrorText, pushStatus, type PushStatus } from "../push";
 import InstallGuide from "./InstallGuide";
 import Modal from "./Modal";
 
@@ -19,6 +20,7 @@ const HELP: Partial<Record<PushStatus, string>> = {
 
 /** Activar las notificaciones en este dispositivo y elegir de qué avisar. */
 export default function NotificationsModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { session } = useAuth();
   const [status, setStatus] = useState<PushStatus | null>(null);
   const [off, setOff] = useState<NotifyKind[] | null>(null);
   const [busy, setBusy] = useState(false);
@@ -36,12 +38,9 @@ export default function NotificationsModal({ open, onClose }: { open: boolean; o
     setError(""); setBusy(true);
     try {
       if (on) setStatus(await enablePush());
-      else { await disablePush(); setStatus("off"); }
+      else { await disablePush(session!.user.id); setStatus("off"); }
     } catch (e) {
-      const offline = !navigator.onLine || (e instanceof TypeError && isNetworkError(e));
-      setError(offline ? "Necesitas conexión para cambiar las notificaciones"
-        : e instanceof ApiError ? e.message
-        : `No se han podido activar. ${e instanceof Error ? e.message : ""}`);
+      setError(pushErrorText(e));
       setStatus(await pushStatus());
     } finally { setBusy(false); }
   }

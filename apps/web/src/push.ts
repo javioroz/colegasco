@@ -1,4 +1,4 @@
-import { api } from "./api";
+import { api, ApiError, isNetworkError } from "./api";
 import { isStandalone } from "./components/InstallGuide";
 
 /** Recuerda que se activaron en este dispositivo, para renovar la suscripción si el navegador la pierde. */
@@ -51,8 +51,9 @@ export async function enablePush(): Promise<PushStatus> {
   return "on";
 }
 
-/** Desactivar en este dispositivo. */
-export async function disablePush() {
+/** Desactivar en este dispositivo. Es una decisión suya: no se le vuelve a proponer. */
+export async function disablePush(userId: string) {
+  markPushAsked(userId);
   await api.deletePush();
   await forgetPush();
 }
@@ -67,4 +68,21 @@ export async function forgetPush() {
 export async function refreshPush() {
   if (!localStorage.getItem(ENABLED_KEY) || !supported() || Notification.permission !== "granted") return;
   try { await subscribe(); } catch { /* sin red: se reintenta la próxima vez */ }
+}
+
+// ---------- Propuesta de activarlas al entrar ----------
+// Por usuario y dispositivo. No se marca al activarlas: cerrar sesión las quita, y al volver a entrar hay que proponerlas de nuevo.
+const askedKey = (userId: string) => `colegasco:push-asked:${userId}`;
+export const markPushAsked = (userId: string) => { try { localStorage.setItem(askedKey(userId), "1"); } catch { /* sin almacenamiento */ } };
+
+/** true si se pueden activar aquí y no ha dicho ya que no. Espera al service worker, que hace falta para suscribirse. */
+export async function shouldOfferPush(userId: string) {
+  if (!supported() || localStorage.getItem(askedKey(userId))) return false;
+  await navigator.serviceWorker.ready;
+  return (await pushStatus()) === "off";
+}
+
+export function pushErrorText(e: unknown) {
+  if (!navigator.onLine || (e instanceof TypeError && isNetworkError(e))) return "Necesitas conexión para cambiar las notificaciones";
+  return e instanceof ApiError ? e.message : `No se han podido activar. ${e instanceof Error ? e.message : ""}`;
 }

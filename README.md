@@ -123,6 +123,7 @@ Los errores de clave, modelo o cuota se ven en `dc logs api` («IA incluida: err
 
 - Cuando alguien añade un **gasto**, un **favor** o algo a la **compra**, el resto del grupo recibe una notificación push, aunque tenga la app cerrada. Editar, marcar o borrar no avisa.
 - Cada persona las activa en cada dispositivo desde el menú de usuario → *Notificaciones*, donde también elige de qué quiere recibir avisos (vale para toda su cuenta). Los grupos archivados no avisan.
+- Al entrar (tras el tutorial, si es la primera vez) se propone activarlas. Si se responde «Ahora no» o se desactivan, no se vuelve a proponer en ese dispositivo. No pueden venir activadas: el navegador exige que cada persona dé permiso.
 - **iPhone/iPad**: solo funcionan con la app instalada en la pantalla de inicio (iOS 16.4 o posterior).
 - Lo que una persona añade seguido se junta en un único aviso: se envía cuando pasan 20 s sin añadir nada más a la compra (5 s en gastos y favores).
 - Usa Web Push. No hay que configurar nada: la API crea sus claves VAPID la primera vez que arranca y las guarda en la base de datos (`push_vapid`).
